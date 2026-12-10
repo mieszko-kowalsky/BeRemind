@@ -1,0 +1,49 @@
+SUMMARY="Native Haiku GUI frontend for the Remind calendar and alarm engine"
+DESCRIPTION="HaikuRemind is a lightweight, native C++/Haiku API graphical frontend \
+for Dianne Skoll's Remind program. It features month, week, and day views with an \
+hourly schedule, astronomical moon phases, live monitoring of ~/.reminders, a full \
+rule editor, bilingual Polish/English UI, and native BNotification desktop alarms."
+HOMEPAGE="https://github.com"
+COPYRIGHT="2026 Haiku OS Community"
+LICENSE="MIT"
+REVISION="1"
+SOURCE_URI="https://github.com"
+CHECKSUM_SHA256="0000000000000000000000000000000000000000000000000000000000000000"
+SOURCE_DIR="haikuremind-$portVersion"
+
+ARCHITECTURES="all"
+
+PROVIDES="
+	haikuremind = $portVersion
+	app:HaikuRemind = $portVersion
+	"
+REQUIRES="
+	haiku
+	cmd:remind
+	"
+
+BUILD_REQUIRES="
+	haiku_devel
+	"
+BUILD_PREREQUIRES="
+	makefile_engine
+	cmd:g++
+	cmd:make
+	cmd:rc
+	cmd:xres
+	"
+
+BUILD()
+{
+	rc -o HaikuRemind.rsrc HaikuRemind.rdef
+	make $jobArgs OBJ_DIR=objects
+	xres -o objects/HaikuRemind HaikuRemind.rsrc
+	mimeset -f objects/HaikuRemind
+}
+
+INSTALL()
+{
+	mkdir -p $appsDir/HaikuRemind
+	cp objects/HaikuRemind $appsDir/HaikuRemind/HaikuRemind
+	addAppDeskbarSymlink $appsDir/HaikuRemind/HaikuRemind
+}

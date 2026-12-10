@@ -1,0 +1,8 @@
+objects.*/
+objects/
+pkg_build/
+*.o
+*.d
+*.rsrc
+*.hpkg
+.DS_Store
