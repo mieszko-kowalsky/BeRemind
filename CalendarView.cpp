@@ -18,7 +18,7 @@ CalendarView::CalendarView(const char* name)
 }
 
 CalendarView::~CalendarView() {}
-void CalendarView::AttachedToWindow() { SetViewUIColor(B_PANEL_BACKGROUND_COLOR); }
+void CalendarView::AttachedToWindow() { SetViewUIColor(B_PANEL_BACKGROUND_COLOR); MakeFocus(true); }
 void CalendarView::SetViewMode(CalendarViewMode mode) { fViewMode = mode; Invalidate(); }
 void CalendarView::SetSundayFirst(bool sundayFirst) { fSundayFirst = sundayFirst; Invalidate(); }
 
@@ -52,6 +52,13 @@ void CalendarView::SetMonth(int year, int month) {
 	Invalidate();
 }
 
+void CalendarView::SetDate(int year, int month, int day) {
+	fYear = year; fMonth = month;
+	int maxDays = DaysInMonth(fYear, fMonth);
+	fSelectedDay = (day < 1) ? 1 : (day > maxDays ? maxDays : day);
+	Invalidate();
+}
+
 void CalendarView::ShiftSelectedDays(int deltaDays) {
 	struct tm t = {}; t.tm_year = fYear - 1900; t.tm_mon = fMonth - 1; t.tm_mday = fSelectedDay + deltaDays;
 	mktime(&t);
@@ -72,7 +79,7 @@ void CalendarView::StepPrev() {
 }
 
 void CalendarView::GoToday() { fSelectedDay = fTodayDay; SetMonth(fTodayYear, fTodayMonth); }
-void CalendarView::SetDayEvents(const std::map<int, std::vector<BString> >& events) { fDayEvents = events; Invalidate(); }
+void CalendarView::SetDayEvents(const std::map<int, std::vector<CalendarEvent> >& events) { fDayEvents = events; Invalidate(); }
 void CalendarView::SetMoonPhases(const std::map<int, MoonPhaseInfo>& moons) { fMoonPhases = moons; Invalidate(); }
 
 void CalendarView::ShowContextMenu(BPoint screenWhere, bool hasEvents) {
@@ -92,6 +99,54 @@ void CalendarView::ShowContextMenu(BPoint screenWhere, bool hasEvents) {
 	menu->AddItem(new BMenuItem(TR("Edytuj plik ~/.reminders...", "Edit ~/.reminders file..."), new BMessage(MSG_CTX_EDIT)));
 	menu->SetTargetForItems(Window());
 	menu->Go(screenWhere, true, true, true);
+}
+
+std::vector<BString> CalendarView::WrapText(const BString& text, float maxWidth, const BFont& font) const {
+	std::vector<BString> lines;
+	if (text.Length() == 0 || maxWidth <= 10.0f) {
+		lines.push_back(text);
+		return lines;
+	}
+	BString remaining(text);
+	while (remaining.Length() > 0) {
+		if (font.StringWidth(remaining.String()) <= maxWidth) {
+			lines.push_back(remaining);
+			break;
+		}
+		int32 len = remaining.CountChars();
+		int32 bestCut = 1;
+		int32 lastSpace = -1;
+		for (int32 i = 1; i <= len; i++) {
+			BString sub;
+			remaining.CopyCharsInto(sub, 0, i);
+			if (font.StringWidth(sub.String()) > maxWidth)
+				break;
+			bestCut = i;
+			if (sub.ByteAt(sub.Length() - 1) == ' ')
+				lastSpace = i;
+		}
+		int32 cutAt = (lastSpace > 1) ? lastSpace : bestCut;
+		BString linePart;
+		remaining.CopyCharsInto(linePart, 0, cutAt);
+		linePart.Trim();
+		if (linePart.Length() > 0)
+			lines.push_back(linePart);
+		remaining.RemoveChars(0, cutAt);
+		remaining.Trim();
+	}
+	return lines;
+}
+
+void CalendarView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage) {
+	if (transit == B_INSIDE_VIEW || transit == B_ENTERED_VIEW) {
+		for (size_t i = 0; i < fEventHitBoxes.size(); i++) {
+			if (fEventHitBoxes[i].rect.Contains(where)) {
+				SetToolTip(fEventHitBoxes[i].desc.String());
+				return;
+			}
+		}
+	}
+	SetToolTip((const char*)NULL);
 }
 
 void CalendarView::Draw(BRect updateRect) {
@@ -194,21 +249,27 @@ void CalendarView::DrawMonthView(BRect bounds) {
 					DrawString(mit->second.timeStr.String(), BPoint(mx + mr + 4.0f, cell.top + 15));
 				}
 
-				std::map<int, std::vector<BString> >::const_iterator it = fDayEvents.find(day);
+				std::map<int, std::vector<CalendarEvent> >::const_iterator it = fDayEvents.find(day);
 				if (it != fDayEvents.end()) {
 					SetFont(&boldFont);
 					float yPos = cell.top + 15 + lineH;
 					for (size_t e = 0; e < it->second.size(); e++) {
 						if (yPos > cell.bottom - 4.0f) break;
-						BRect badge(cell.left + 4, yPos - lineH + 3, cell.right - 4, yPos + 3);
-						EventHitBox hb = { badge, day, it->second[e] };
+						std::vector<BString> wrapped = WrapText(it->second[e].text, colW - 14.0f, boldFont);
+						int maxLines = (int)((cell.bottom - (yPos - lineH + 3) - 3.0f) / lineH);
+						if (maxLines < 1) break;
+						if ((int)wrapped.size() > maxLines) wrapped.resize(maxLines);
+						float badgeTop = yPos - lineH + 3.0f;
+						float badgeBottom = badgeTop + wrapped.size() * lineH + 2.0f;
+						BRect badge(cell.left + 4, badgeTop, cell.right - 4, badgeBottom);
+						EventHitBox hb = { badge, day, it->second[e].text };
 						fEventHitBoxes.push_back(hb);
-						SetHighColor(190, 38, 38); FillRoundRect(badge, 3, 3);
+						SetHighColor(it->second[e].color); FillRoundRect(badge, 3, 3);
 						SetHighColor(255, 255, 255);
-						BString lineTxt(it->second[e]);
-						TruncateString(&lineTxt, B_TRUNCATE_END, colW - 12.0f);
-						DrawString(lineTxt.String(), BPoint(cell.left + 7, yPos));
-						yPos += lineH + 3.0f;
+						for (size_t wl = 0; wl < wrapped.size(); wl++) {
+							DrawString(wrapped[wl].String(), BPoint(cell.left + 7, yPos + wl * lineH));
+						}
+						yPos = badgeBottom + lineH;
 					}
 				}
 				day++;
@@ -279,24 +340,28 @@ void CalendarView::DrawWeekView(BRect bounds) {
 			StrokeRect(BRect(left + 1, headerH + 1, left + colW - 1, bounds.Height() - 1));
 		}
 		if (isCurr) {
-			std::map<int, std::vector<BString> >::const_iterator it = fDayEvents.find(dispDay);
+			std::map<int, std::vector<CalendarEvent> >::const_iterator it = fDayEvents.find(dispDay);
 			if (it != fDayEvents.end()) {
 				SetFont(&boldFont); float adY = headerH + 3.0f;
 				for (size_t e = 0; e < it->second.size(); e++) {
-					int evH = ExtractHour(it->second[e]);
-					BString txt(it->second[e]); TruncateString(&txt, B_TRUNCATE_END, colW - 12.0f);
+					int evH = ExtractHour(it->second[e].text);
+					BString txt(it->second[e].text); TruncateString(&txt, B_TRUNCATE_END, colW - 12.0f);
 					if (evH < 0 && adY + 16.0f <= headerH + allDayH) {
 						BRect badge(left + 3, adY, left + colW - 3, adY + 16.0f);
-						EventHitBox hb = { badge, dispDay, it->second[e] }; fEventHitBoxes.push_back(hb);
-						SetHighColor(190, 38, 38); FillRoundRect(badge, 3, 3);
+						EventHitBox hb = { badge, dispDay, it->second[e].text }; fEventHitBoxes.push_back(hb);
+						SetHighColor(it->second[e].color); FillRoundRect(badge, 3, 3);
 						SetHighColor(255, 255, 255); DrawString(txt.String(), BPoint(badge.left + 4, badge.top + 12.0f));
 						adY += 19.0f;
 					} else if (evH >= 0) {
 						float sy = headerH + allDayH + evH * hourH;
-						BRect evBox(left + 3, sy + 1, left + colW - 3, sy + hourH - 1);
-						EventHitBox hb = { evBox, dispDay, it->second[e] }; fEventHitBoxes.push_back(hb);
-						SetHighColor(190, 38, 38); FillRoundRect(evBox, 3, 3);
-						SetHighColor(255, 255, 255); DrawString(txt.String(), BPoint(evBox.left + 5, evBox.top + hourH / 2.0f + 4.0f));
+						std::vector<BString> wrapped = WrapText(it->second[e].text, colW - 12.0f, boldFont);
+						float boxH = (wrapped.size() > 1) ? (hourH * 1.6f) : (hourH - 2.0f);
+						BRect evBox(left + 3, sy + 1, left + colW - 3, sy + 1 + boxH);
+						EventHitBox hb = { evBox, dispDay, it->second[e].text }; fEventHitBoxes.push_back(hb);
+						SetHighColor(it->second[e].color); FillRoundRect(evBox, 3, 3);
+						SetHighColor(255, 255, 255);
+						for (size_t wl = 0; wl < wrapped.size() && wl < 2; wl++)
+							DrawString(wrapped[wl].String(), BPoint(evBox.left + 5, evBox.top + 13.0f + wl * 13.0f));
 					}
 				}
 			}
@@ -359,29 +424,60 @@ void CalendarView::DrawDayView(BRect bounds) {
 		SetHighColor(docBg); FillRect(rowBox); SetHighColor(gridLine); StrokeRect(rowBox);
 	}
 
-	std::map<int, std::vector<BString> >::const_iterator it = fDayEvents.find(fSelectedDay);
+	std::map<int, std::vector<CalendarEvent> >::const_iterator it = fDayEvents.find(fSelectedDay);
 	if (it != fDayEvents.end()) {
 		SetFont(&boldFont); float adY = headerH + 4.0f;
 		for (size_t e = 0; e < it->second.size(); e++) {
-			int evH = ExtractHour(it->second[e]);
+			int evH = ExtractHour(it->second[e].text);
 			if (evH < 0 && adY + 18.0f <= headerH + allDayH) {
 				BRect badge(timeColW + 8, adY, bounds.Width() - 12, adY + 18.0f);
-				EventHitBox hb = { badge, fSelectedDay, it->second[e] }; fEventHitBoxes.push_back(hb);
-				SetHighColor(190, 38, 38); FillRoundRect(badge, 4, 4);
-				SetHighColor(255, 255, 255); DrawString(it->second[e].String(), BPoint(badge.left + 8, badge.top + 13.0f));
+				EventHitBox hb = { badge, fSelectedDay, it->second[e].text }; fEventHitBoxes.push_back(hb);
+				SetHighColor(it->second[e].color); FillRoundRect(badge, 4, 4);
+				SetHighColor(255, 255, 255); DrawString(it->second[e].text.String(), BPoint(badge.left + 8, badge.top + 13.0f));
 				adY += 21.0f;
 			} else if (evH >= 0) {
 				float sy = headerH + allDayH + evH * hourH;
 				BRect evBox(timeColW + 8, sy + 1, bounds.Width() - 12, sy + hourH - 1);
-				EventHitBox hb = { evBox, fSelectedDay, it->second[e] }; fEventHitBoxes.push_back(hb);
-				SetHighColor(190, 38, 38); FillRoundRect(evBox, 4, 4);
-				SetHighColor(255, 255, 255); DrawString(it->second[e].String(), BPoint(evBox.left + 10, evBox.top + hourH / 2.0f + 4.0f));
+				EventHitBox hb = { evBox, fSelectedDay, it->second[e].text }; fEventHitBoxes.push_back(hb);
+				SetHighColor(it->second[e].color); FillRoundRect(evBox, 4, 4);
+				SetHighColor(255, 255, 255); DrawString(it->second[e].text.String(), BPoint(evBox.left + 10, evBox.top + hourH / 2.0f + 4.0f));
 			}
 		}
 	}
 }
 
+void CalendarView::KeyDown(const char* bytes, int32 numBytes) {
+	if (numBytes < 1 || !Window()) return;
+	int delta = 0;
+	switch (bytes[0]) {
+		case B_LEFT_ARROW:  delta = -1; break;
+		case B_RIGHT_ARROW: delta = 1; break;
+		case B_UP_ARROW:    delta = -7; break;
+		case B_DOWN_ARROW:  delta = 7; break;
+		case B_RETURN:
+		case B_SPACE:
+			Window()->PostMessage(MSG_DATE_INVOKED);
+			return;
+		case B_DELETE:
+			Window()->PostMessage(MSG_CTX_DEL_LAST);
+			return;
+		case B_HOME:
+			Window()->PostMessage(MSG_CTX_TODAY);
+			return;
+		default:
+			BView::KeyDown(bytes, numBytes);
+			return;
+	}
+	int oldM = fMonth, oldY = fYear;
+	ShiftSelectedDays(delta);
+	if (fMonth != oldM || fYear != oldY)
+		Window()->PostMessage(MSG_MONTH_WRAPPED);
+	else
+		Window()->PostMessage(MSG_DATE_SELECTED);
+}
+
 void CalendarView::MouseDown(BPoint where) {
+	MakeFocus(true);
 	BRect bounds = Bounds();
 	uint32 buttons = 0; int32 clicks = 1;
 	if (Window() && Window()->CurrentMessage()) {

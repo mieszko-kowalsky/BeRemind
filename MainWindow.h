@@ -33,6 +33,8 @@ private:
 	void OpenAddDialog();
 	void CheckTimedAlarms(bool forceShowToday = false);
 	void SetupNodeMonitor();
+	void LoadSettings();
+	void SaveSettings();
 	BBitmap* MakeSmallIcon(int type) const;
 	BBitmap* MakeAppIcon() const;
 	BString GetRemindersFilePath() const;
@@ -58,7 +60,8 @@ private:
 	BMessageRunner* fAlarmRunner;
 	bigtime_t fAlarmCooldownUntil;
 	bool fShowMoon;
-	std::map<int, std::vector<BString> > fDayEvents;
+	bigtime_t fIgnoreMonitorUntil;
+	std::map<int, std::vector<CalendarEvent> > fDayEvents;
 	std::map<int, MoonPhaseInfo> fMoonPhases;
 	std::set<BString> fTriggeredAlarms;
 };

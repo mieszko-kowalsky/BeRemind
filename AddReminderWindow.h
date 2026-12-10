@@ -9,6 +9,7 @@
 #include <RadioButton.h>
 #include <StringView.h>
 #include <String.h>
+#include <vector>
 
 #define MSG_REMINDER_ADDED 'rmad'
 
@@ -31,12 +32,21 @@ private:
 	int fYear;
 	int fMonth;
 	int fDay;
+	int fOrigYear;
+	int fOrigMonth;
+	int fOrigDay;
 	BString fRemFile;
 	BString fOriginalLine;
+	BString fMatchedFile;
 	bool fIsEditMode;
 
-	// 3 tryby daty z TkRemind
+	// 3 tryby daty + listy wyboru dnia, miesiaca i roku
 	BRadioButton* fModeExactRadio;
+	BPopUpMenu* fDayMenu;
+	BPopUpMenu* fMonthMenu;
+	BPopUpMenu* fYearMenu;
+	int fBaseYear;
+
 	BCheckBox* fRepeatEveryCheck;
 	BTextControl* fEveryDaysControl;
 
@@ -47,16 +57,14 @@ private:
 	BPopUpMenu* fNthMenu;
 	BPopUpMenu* fNthWeekdayMenu;
 
-	// Wygasniecie (Expire after / UNTIL)
+	// Wygasniecie, wyprzedzenie i dni wolne
 	BCheckBox* fExpireCheck;
 	BTextControl* fExpireControl;
 
-	// Wyprzedzenie (Issue N days in advance + not counting holidays/weekend)
 	BCheckBox* fAdvanceCheck;
 	BTextControl* fAdvanceDaysControl;
 	BCheckBox* fAdvanceWorkdaysCheck;
 
-	// Dni weekendu (Weekend is: Sun..Sat)
 	BCheckBox* fWeekendChecks[7];
 
 	// Przypomnienie czasowe
@@ -67,14 +75,16 @@ private:
 	BCheckBox* fRepeatMinsCheck;
 	BTextControl* fRepeatMinsControl;
 
-	// Zachowanie w swieta/weekendy (4 opcje radiowe)
+	// Zachowanie w swieta/weekendy
 	BRadioButton* fHolidayAsUsualRadio;
 	BRadioButton* fHolidaySkipRadio;
 	BRadioButton* fHolidayBeforeRadio;
 	BRadioButton* fHolidayAfterRadio;
 
-	// Typ wpisu i tresc (Body)
+	// Typ wpisu i tresc
 	BPopUpMenu* fTypeMenu;
+	BPopUpMenu* fFileMenu;
+	std::vector<BString> fAvailableFiles;
 	BTextControl* fBodyControl;
 	BStringView* fPreviewLabel;
 };

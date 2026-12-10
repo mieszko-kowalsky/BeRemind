@@ -10,6 +10,7 @@
 
 #define MSG_DATE_SELECTED 'dtsl'
 #define MSG_DATE_INVOKED  'dtin'
+#define MSG_MONTH_WRAPPED 'mwpd'
 #define MSG_EVENT_CLICKED 'evcl'
 #define MSG_CTX_ADD       'cxad'
 #define MSG_CTX_DEL_LAST  'cxdl'
@@ -20,6 +21,11 @@ enum CalendarViewMode {
 	CAL_VIEW_MONTH = 0,
 	CAL_VIEW_WEEK  = 1,
 	CAL_VIEW_DAY   = 2
+};
+
+struct CalendarEvent {
+	BString text;
+	rgb_color color;
 };
 
 struct MoonPhaseInfo {
@@ -40,9 +46,12 @@ public:
 
 	virtual void Draw(BRect updateRect);
 	virtual void MouseDown(BPoint where);
+	virtual void KeyDown(const char* bytes, int32 numBytes);
+	virtual void MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage);
 	virtual void AttachedToWindow();
 
 	void SetMonth(int year, int month);
+	void SetDate(int year, int month, int day);
 	void StepNext();
 	void StepPrev();
 	void GoToday();
@@ -57,7 +66,7 @@ public:
 	int Month() const { return fMonth; }
 	int SelectedDay() const { return fSelectedDay; }
 
-	void SetDayEvents(const std::map<int, std::vector<BString> >& events);
+	void SetDayEvents(const std::map<int, std::vector<CalendarEvent> >& events);
 	void SetMoonPhases(const std::map<int, MoonPhaseInfo>& moons);
 
 private:
@@ -66,6 +75,7 @@ private:
 	int ExtractHour(const BString& text) const;
 	void ShiftSelectedDays(int deltaDays);
 	void DrawMonthView(BRect bounds);
+	std::vector<BString> WrapText(const BString& text, float maxWidth, const BFont& font) const;
 	void DrawWeekView(BRect bounds);
 	void DrawDayView(BRect bounds);
 	void ShowContextMenu(BPoint screenWhere, bool hasEvents);
@@ -78,7 +88,7 @@ private:
 	int fTodayDay;
 	bool fSundayFirst;
 	CalendarViewMode fViewMode;
-	std::map<int, std::vector<BString> > fDayEvents;
+	std::map<int, std::vector<CalendarEvent> > fDayEvents;
 	std::map<int, MoonPhaseInfo> fMoonPhases;
 	std::vector<EventHitBox> fEventHitBoxes;
 };

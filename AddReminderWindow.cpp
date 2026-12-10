@@ -1,23 +1,31 @@
+#include "rem_file_helper.cpp"
 #include "AddReminderWindow.h"
+#include "IconMenuItem.h"
 #include "Lang.h"
 #include <LayoutBuilder.h>
 #include <Button.h>
 #include <MenuItem.h>
 #include <Alert.h>
 #include <Box.h>
+#include <Path.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
 
-enum { MSG_SAVE_REM = 'svrm', MSG_DEL_REM = 'dlrm', MSG_UPDATE_PREV = 'uppr' };
+enum {
+	MSG_SAVE_REM    = 'svrm',
+	MSG_DEL_REM     = 'dlrm',
+	MSG_UPDATE_PREV = 'uppr',
+	MSG_DATE_PART   = 'dtpt'
+};
 
 AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int day,
 	const BString& remFile, const BString& editDesc, int initialHour)
-	: BWindow(BRect(120, 60, 780, 680), "Przypomnienie", B_TITLED_WINDOW_LOOK,
+	: BWindow(BRect(120, 60, 780, 700), "Przypomnienie", B_TITLED_WINDOW_LOOK,
 		B_NORMAL_WINDOW_FEEL, B_NOT_RESIZABLE | B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
-	fTarget(target), fYear(year), fMonth(month), fDay(day), fRemFile(remFile),
-	fIsEditMode(editDesc.Length() > 0)
+	fTarget(target), fYear(year), fMonth(month), fDay(day), fOrigYear(year), fOrigMonth(month), fOrigDay(day),
+	fRemFile(remFile), fIsEditMode(editDesc.Length() > 0), fBaseYear(year - 5)
 {
 	BString title;
 	title.SetToFormat(fIsEditMode
@@ -28,14 +36,43 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 
 	struct tm dt = {}; dt.tm_year = fYear - 1900; dt.tm_mon = fMonth - 1; dt.tm_mday = fDay; mktime(&dt);
 
-	// 1. Sekcja: Regula daty
 	BBox* dateBox = new BBox("date_box");
 	dateBox->SetLabel(TR("Reguła daty", "Date specification"));
 
-	BString exactLbl; exactLbl.SetToFormat("%02d %s %d", fDay, MonthName(fMonth), fYear);
-	fModeExactRadio = new BRadioButton("m_exact", exactLbl.String(), new BMessage(MSG_UPDATE_PREV));
+	fModeExactRadio = new BRadioButton("m_exact", TR("Data:", "Date:"), new BMessage(MSG_UPDATE_PREV));
 	fModeExactRadio->SetValue(B_CONTROL_ON);
-	fModeExactRadio->SetExplicitMinSize(BSize(160, B_SIZE_UNSET));
+
+	fDayMenu = new BPopUpMenu("Dzień");
+	for (int d = 1; d <= 31; d++) {
+		char dbuf[8]; snprintf(dbuf, sizeof(dbuf), "%02d", d);
+		fDayMenu->AddItem(new BMenuItem(dbuf, new BMessage(MSG_DATE_PART)));
+	}
+	fDayMenu->ItemAt(fDay - 1)->SetMarked(true);
+	BMenuField* dayField = new BMenuField("day_f", "", fDayMenu);
+	dayField->SetDivider(0.0f);
+	dayField->SetExplicitMinSize(BSize(54, B_SIZE_UNSET));
+	dayField->SetExplicitMaxSize(BSize(54, B_SIZE_UNSET));
+
+	fMonthMenu = new BPopUpMenu("Miesiąc");
+	for (int m = 1; m <= 12; m++) {
+		fMonthMenu->AddItem(new BMenuItem(MonthName(m), new BMessage(MSG_DATE_PART)));
+	}
+	fMonthMenu->ItemAt(fMonth - 1)->SetMarked(true);
+	BMenuField* monthField = new BMenuField("mon_f", "", fMonthMenu);
+	monthField->SetDivider(0.0f);
+	monthField->SetExplicitMinSize(BSize(112, B_SIZE_UNSET));
+	monthField->SetExplicitMaxSize(BSize(112, B_SIZE_UNSET));
+
+	fYearMenu = new BPopUpMenu("Rok");
+	for (int i = 0; i <= 25; i++) {
+		char ybuf[12]; snprintf(ybuf, sizeof(ybuf), "%d", fBaseYear + i);
+		fYearMenu->AddItem(new BMenuItem(ybuf, new BMessage(MSG_DATE_PART)));
+	}
+	fYearMenu->ItemAt(5)->SetMarked(true);
+	BMenuField* yearField = new BMenuField("yr_f", "", fYearMenu);
+	yearField->SetDivider(0.0f);
+	yearField->SetExplicitMinSize(BSize(68, B_SIZE_UNSET));
+	yearField->SetExplicitMaxSize(BSize(68, B_SIZE_UNSET));
 
 	fRepeatEveryCheck = new BCheckBox("rep_ev", TR("powtarzaj co", "repeating every"), new BMessage(MSG_UPDATE_PREV));
 	fEveryDaysControl = new BTextControl("ev_d", "", "1", new BMessage(MSG_UPDATE_PREV));
@@ -49,8 +86,7 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 	for (int i = 0; i < 7; i++) fAfterWeekdayMenu->AddItem(new BMenuItem(FullWeekdayName(i), new BMessage(MSG_UPDATE_PREV)));
 	fAfterWeekdayMenu->ItemAt(dt.tm_wday)->SetMarked(true);
 	BMenuField* afterWdField = new BMenuField("awd", "", fAfterWeekdayMenu);
-	afterWdField->SetDivider(0.0f);
-	afterWdField->SetExplicitMinSize(BSize(130, B_SIZE_UNSET));
+	afterWdField->SetDivider(0.0f); afterWdField->SetExplicitMinSize(BSize(130, B_SIZE_UNSET));
 
 	fModeNthInMonthRadio = new BRadioButton("m_nth", TR("Wybrany tydzień w miesiącu:", "Ordinal weekday in month:"), new BMessage(MSG_UPDATE_PREV));
 	const char* nthPl[] = { "Pierwszy", "Drugi", "Trzeci", "Czwarty", "Ostatni" };
@@ -60,30 +96,24 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 	int nthIdx = (fDay - 1) / 7; if (nthIdx > 4) nthIdx = 4;
 	fNthMenu->ItemAt(nthIdx)->SetMarked(true);
 	BMenuField* nthField = new BMenuField("nth", "", fNthMenu);
-	nthField->SetDivider(0.0f);
-	nthField->SetExplicitMinSize(BSize(105, B_SIZE_UNSET));
+	nthField->SetDivider(0.0f); nthField->SetExplicitMinSize(BSize(105, B_SIZE_UNSET));
 
 	fNthWeekdayMenu = new BPopUpMenu("DzieńM");
 	for (int i = 0; i < 7; i++) fNthWeekdayMenu->AddItem(new BMenuItem(FullWeekdayName(i), new BMessage(MSG_UPDATE_PREV)));
 	fNthWeekdayMenu->ItemAt(dt.tm_wday)->SetMarked(true);
 	BMenuField* nthWdField = new BMenuField("nthwd", "", fNthWeekdayMenu);
-	nthWdField->SetDivider(0.0f);
-	nthWdField->SetExplicitMinSize(BSize(130, B_SIZE_UNSET));
+	nthWdField->SetDivider(0.0f); nthWdField->SetExplicitMinSize(BSize(130, B_SIZE_UNSET));
 
 	BLayoutBuilder::Group<>(dateBox, B_VERTICAL, 6)
 		.SetInsets(12, 20, 12, 10)
-		.AddGroup(B_HORIZONTAL, 6)
-			.Add(fModeExactRadio).Add(fRepeatEveryCheck).Add(fEveryDaysControl)
+		.AddGroup(B_HORIZONTAL, 5)
+			.Add(fModeExactRadio).Add(dayField).Add(monthField).Add(yearField)
+			.AddStrut(6).Add(fRepeatEveryCheck).Add(fEveryDaysControl)
 			.Add(new BStringView("days_lbl", TR("dni", "day(s)"))).AddGlue()
 		.End()
-		.AddGroup(B_HORIZONTAL, 6)
-			.Add(fModeOnOrAfterRadio).AddGlue().Add(afterWdField)
-		.End()
-		.AddGroup(B_HORIZONTAL, 6)
-			.Add(fModeNthInMonthRadio).AddGlue().Add(nthField).Add(nthWdField)
-		.End();
+		.AddGroup(B_HORIZONTAL, 6).Add(fModeOnOrAfterRadio).AddGlue().Add(afterWdField).End()
+		.AddGroup(B_HORIZONTAL, 6).Add(fModeNthInMonthRadio).AddGlue().Add(nthField).Add(nthWdField).End();
 
-	// 2. Sekcja: Opcje czasu i powiadomien
 	BBox* optBox = new BBox("opt_box");
 	optBox->SetLabel(TR("Czas, wyprzedzenie i dni wolne", "Timing, advance notice & weekends"));
 
@@ -139,19 +169,14 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 			.AddStrut(6).Add(fRepeatMinsCheck).Add(fRepeatMinsControl).Add(new BStringView("m2", "min"))
 			.AddGlue()
 		.End()
-		.AddGroup(B_HORIZONTAL, 6)
-			.Add(fAdvanceCheck).Add(fAdvanceDaysControl).Add(fAdvanceWorkdaysCheck).AddGlue()
-		.End()
-		.AddGroup(B_HORIZONTAL, 6)
-			.Add(fExpireCheck).Add(fExpireControl).AddGlue()
-		.End()
+		.AddGroup(B_HORIZONTAL, 6).Add(fAdvanceCheck).Add(fAdvanceDaysControl).Add(fAdvanceWorkdaysCheck).AddGlue().End()
+		.AddGroup(B_HORIZONTAL, 6).Add(fExpireCheck).Add(fExpireControl).AddGlue().End()
 		.AddGroup(B_HORIZONTAL, 6)
 			.Add(new BStringView("wk_lbl", TR("Dni weekendu:", "Weekend days:")))
 			.Add(fWeekendChecks[0]).Add(fWeekendChecks[1]).Add(fWeekendChecks[2]).Add(fWeekendChecks[3])
 			.Add(fWeekendChecks[4]).Add(fWeekendChecks[5]).Add(fWeekendChecks[6]).AddGlue()
 		.End();
 
-	// 3. Sekcja: Zachowanie w swieta lub weekendy
 	BBox* holBox = new BBox("hol_box");
 	holBox->SetLabel(TR("W święta lub weekendy", "On holidays or weekends"));
 	fHolidayAsUsualRadio = new BRadioButton("h_usual", TR("Wyświetl normalnie", "Issue reminder as usual"), new BMessage(MSG_UPDATE_PREV));
@@ -163,7 +188,6 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 	BLayoutBuilder::Group<>(holBox, B_VERTICAL, 3).SetInsets(12, 20, 12, 8)
 		.Add(fHolidayAsUsualRadio).Add(fHolidaySkipRadio).Add(fHolidayBeforeRadio).Add(fHolidayAfterRadio);
 
-	// 4. Tresc i typ wpisu
 	fTypeMenu = new BPopUpMenu("MSG");
 	fTypeMenu->AddItem(new BMenuItem("MSG", new BMessage(MSG_UPDATE_PREV)));
 	fTypeMenu->AddItem(new BMenuItem("MSF", new BMessage(MSG_UPDATE_PREV)));
@@ -174,6 +198,25 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 	typeField->SetDivider(0.0f);
 	typeField->SetExplicitMinSize(BSize(68, B_SIZE_UNSET));
 	typeField->SetExplicitMaxSize(BSize(68, B_SIZE_UNSET));
+
+	fAvailableFiles = GetAvailableRemFiles(fRemFile);
+	fFileMenu = new BPopUpMenu("Plik");
+	BString defTarget = ResolveWriteTargetFile(fRemFile);
+	for (size_t i = 0; i < fAvailableFiles.size(); i++) {
+		BPath fp(fAvailableFiles[i].String());
+		rgb_color col = GetCategoryColorForFile(fAvailableFiles[i]);
+		BBitmap* swatch = new BBitmap(BRect(0, 0, 13, 13), B_RGBA32, true);
+		BView* sv = new BView(swatch->Bounds(), "sw", B_FOLLOW_NONE, B_WILL_DRAW);
+		swatch->Lock(); swatch->AddChild(sv);
+		sv->SetHighColor(col); sv->FillRoundRect(BRect(1, 1, 12, 12), 2, 2);
+		sv->SetHighColor(220, 220, 220); sv->StrokeRoundRect(BRect(1, 1, 12, 12), 2, 2);
+		sv->Sync(); swatch->RemoveChild(sv); delete sv; swatch->Unlock();
+		IconMenuItem* fi = new IconMenuItem(fp.Leaf(), new BMessage(MSG_UPDATE_PREV), swatch);
+		if (fAvailableFiles[i] == defTarget) fi->SetMarked(true);
+		fFileMenu->AddItem(fi);
+	}
+	BMenuField* fileField = new BMenuField("file_f", TR("Plik:", "File:"), fFileMenu);
+	fileField->SetExplicitMinSize(BSize(175, B_SIZE_UNSET));
 
 	fBodyControl = new BTextControl("body", TR("Treść:", "Description:"), "", new BMessage(MSG_UPDATE_PREV));
 	fBodyControl->SetModificationMessage(new BMessage(MSG_UPDATE_PREV));
@@ -190,10 +233,8 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 	saveBtn->MakeDefault(true);
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 8).SetInsets(12, 12, 12, 12)
-		.Add(dateBox)
-		.Add(optBox)
-		.Add(holBox)
-		.AddGroup(B_HORIZONTAL, 6).Add(fBodyControl, 1.0f).Add(typeField).End()
+		.Add(dateBox).Add(optBox).Add(holBox)
+		.AddGroup(B_HORIZONTAL, 6).Add(fBodyControl, 1.0f).Add(typeField).Add(fileField).End()
 		.Add(fPreviewLabel)
 		.AddGroup(B_HORIZONTAL, 6).Add(delBtn).AddGlue().Add(cancelBtn).Add(saveBtn).End();
 
@@ -223,22 +264,19 @@ void AddReminderWindow::ParseExistingRule(const BString& searchDesc) {
 	}
 	fBodyControl->SetText(cleanDesc.String());
 
-	FILE* f = fopen(fRemFile.String(), "r");
-	if (!f) return;
-	char line[2048];
-	while (fgets(line, sizeof(line), f)) {
-		if (strstr(line, cleanDesc.String()) != NULL) {
-			fOriginalLine = line;
-			if (strstr(line, " MSF ") != NULL) fTypeMenu->ItemAt(1)->SetMarked(true);
-			else if (strstr(line, " CAL ") != NULL) fTypeMenu->ItemAt(2)->SetMarked(true);
-			else if (strstr(line, " RUN ") != NULL) fTypeMenu->ItemAt(3)->SetMarked(true);
-			if (strstr(line, " SKIP ") != NULL) fHolidaySkipRadio->SetValue(B_CONTROL_ON);
-			else if (strstr(line, " BEFORE ") != NULL) fHolidayBeforeRadio->SetValue(B_CONTROL_ON);
-			else if (strstr(line, " AFTER ") != NULL) fHolidayAfterRadio->SetValue(B_CONTROL_ON);
-			break;
+	if (FindReminderInTree(fRemFile, cleanDesc, fOrigYear, fOrigMonth, fOrigDay, fMatchedFile, fOriginalLine)) {
+		for (size_t i = 0; i < fAvailableFiles.size(); i++) {
+			if (fAvailableFiles[i] == fMatchedFile && fFileMenu->ItemAt(i))
+				fFileMenu->ItemAt(i)->SetMarked(true);
 		}
+		const char* line = fOriginalLine.String();
+		if (strstr(line, " MSF ") != NULL) fTypeMenu->ItemAt(1)->SetMarked(true);
+		else if (strstr(line, " CAL ") != NULL) fTypeMenu->ItemAt(2)->SetMarked(true);
+		else if (strstr(line, " RUN ") != NULL) fTypeMenu->ItemAt(3)->SetMarked(true);
+		if (strstr(line, " SKIP ") != NULL) fHolidaySkipRadio->SetValue(B_CONTROL_ON);
+		else if (strstr(line, " BEFORE ") != NULL) fHolidayBeforeRadio->SetValue(B_CONTROL_ON);
+		else if (strstr(line, " AFTER ") != NULL) fHolidayAfterRadio->SetValue(B_CONTROL_ON);
 	}
-	fclose(f);
 }
 
 BString AddReminderWindow::BuildRuleString() const {
@@ -331,53 +369,86 @@ void AddReminderWindow::SaveReminder() {
 		return;
 	}
 	BString newRule = BuildRuleString(); newRule += "\n";
+	Hide();
+	Sync();
+
+	int fIdx = fFileMenu->IndexOf(fFileMenu->FindMarked());
+	BString chosenFile = (fIdx >= 0 && fIdx < (int)fAvailableFiles.size()) ? fAvailableFiles[fIdx] : ResolveWriteTargetFile(fRemFile);
 
 	if (fIsEditMode && fOriginalLine.Length() > 0) {
-		BString tmpFile(fRemFile); tmpFile += ".tmp";
-		FILE* in = fopen(fRemFile.String(), "r"); FILE* out = fopen(tmpFile.String(), "w");
+		BString srcFile = (fMatchedFile.Length() > 0) ? fMatchedFile : chosenFile;
+		BString origTrim(fOriginalLine); origTrim.RemoveAll("\r"); origTrim.RemoveAll("\n");
+		BString tmpFile(srcFile); tmpFile += ".tmp";
+		FILE* in = fopen(srcFile.String(), "r"); FILE* out = fopen(tmpFile.String(), "w");
 		if (in && out) {
 			char line[2048]; bool replaced = false;
 			while (fgets(line, sizeof(line), in)) {
-				if (!replaced && fOriginalLine == line) { fputs(newRule.String(), out); replaced = true; }
-				else fputs(line, out);
+				BString curTrim(line); curTrim.RemoveAll("\r"); curTrim.RemoveAll("\n");
+				if (!replaced && origTrim == curTrim) {
+					if (srcFile == chosenFile) fputs(newRule.String(), out);
+					replaced = true;
+				} else fputs(line, out);
 			}
-			if (!replaced) fputs(newRule.String(), out);
+			if (!replaced && srcFile == chosenFile) fputs(newRule.String(), out);
 			fclose(in); fclose(out);
-			rename(tmpFile.String(), fRemFile.String());
+			rename(tmpFile.String(), srcFile.String());
+		}
+		if (srcFile != chosenFile) {
+			FILE* f = fopen(chosenFile.String(), "a");
+			if (f) { fputs(newRule.String(), f); fclose(f); }
 		}
 	} else {
-		FILE* f = fopen(fRemFile.String(), "a");
+		FILE* f = fopen(chosenFile.String(), "a");
 		if (f) { fputs(newRule.String(), f); fclose(f); }
 	}
 	if (fTarget) fTarget->PostMessage(MSG_REMINDER_ADDED);
-	Hide();
 	PostMessage(B_QUIT_REQUESTED);
 }
 
 void AddReminderWindow::DeleteReminder() {
-	if (!fIsEditMode || fOriginalLine.Length() == 0) return;
-	BString tmpFile(fRemFile); tmpFile += ".tmp";
-	FILE* in = fopen(fRemFile.String(), "r"); FILE* out = fopen(tmpFile.String(), "w");
+	if (!fIsEditMode) return;
+	Hide();
+	Sync();
+
+	BString srcFile = (fMatchedFile.Length() > 0) ? fMatchedFile : ResolveWriteTargetFile(fRemFile);
+	BString origTrim(fOriginalLine); origTrim.RemoveAll("\r"); origTrim.RemoveAll("\n");
+	BString bodyTxt(fBodyControl->Text());
+
+	BString tmpFile(srcFile); tmpFile += ".tmp";
+	FILE* in = fopen(srcFile.String(), "r"); FILE* out = fopen(tmpFile.String(), "w");
 	if (in && out) {
 		char line[2048]; bool deleted = false;
 		while (fgets(line, sizeof(line), in)) {
-			if (!deleted && fOriginalLine == line) { deleted = true; continue; }
+			BString curTrim(line); curTrim.RemoveAll("\r"); curTrim.RemoveAll("\n");
+			bool matchExact = (origTrim.Length() > 0 && origTrim == curTrim);
+			bool matchBody = (origTrim.Length() == 0 && bodyTxt.Length() > 0 && strstr(line, bodyTxt.String()) != NULL);
+			if (!deleted && (matchExact || matchBody)) { deleted = true; continue; }
 			fputs(line, out);
 		}
 		fclose(in); fclose(out);
-		rename(tmpFile.String(), fRemFile.String());
+		rename(tmpFile.String(), srcFile.String());
 	}
 	if (fTarget) fTarget->PostMessage(MSG_REMINDER_ADDED);
-	Hide();
 	PostMessage(B_QUIT_REQUESTED);
 }
 
 void AddReminderWindow::MessageReceived(BMessage* message) {
 	switch (message->what) {
-		case 'cncl':
-			Hide();
-			PostMessage(B_QUIT_REQUESTED);
+		case 'cncl': Hide(); Sync(); PostMessage(B_QUIT_REQUESTED); break;
+		case MSG_DATE_PART: {
+			int dIdx = fDayMenu->IndexOf(fDayMenu->FindMarked());
+			int mIdx = fMonthMenu->IndexOf(fMonthMenu->FindMarked());
+			int yIdx = fYearMenu->IndexOf(fYearMenu->FindMarked());
+			if (mIdx >= 0) fMonth = mIdx + 1;
+			if (yIdx >= 0) fYear = fBaseYear + yIdx;
+			static const int mdays[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+			int maxD = mdays[fMonth - 1];
+			if (fMonth == 2 && ((fYear % 4 == 0 && fYear % 100 != 0) || (fYear % 400 == 0))) maxD = 29;
+			if (dIdx >= 0) fDay = (dIdx + 1 > maxD) ? maxD : (dIdx + 1);
+			if (fDayMenu->ItemAt(fDay - 1)) fDayMenu->ItemAt(fDay - 1)->SetMarked(true);
+			UpdatePreview();
 			break;
+		}
 		case MSG_UPDATE_PREV: UpdatePreview(); break;
 		case MSG_SAVE_REM: SaveReminder(); break;
 		case MSG_DEL_REM: DeleteReminder(); break;

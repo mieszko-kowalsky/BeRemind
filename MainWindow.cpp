@@ -1,6 +1,11 @@
+#include <File.h>
 #include <AboutWindow.h>
 #include "MainWindow.h"
 #include "AddReminderWindow.h"
+#include "CategoryColorsWindow.h"
+#include "SearchWindow.h"
+#include "TrayReplicant.h"
+#include <Deskbar.h>
 #include "IconMenuItem.h"
 #include "Lang.h"
 #include <Application.h>
@@ -20,11 +25,17 @@
 #include <cstring>
 #include <ctime>
 
+extern BString ResolveWriteTargetFile(const BString& remRoot);
+extern rgb_color GetCategoryColorForFile(const BString& filePath);
+extern std::map<BString, rgb_color> gCustomCategoryColors;
+extern bool FindReminderInTree(const BString& remRoot, const BString& cleanDesc,
+	int origYear, int origMonth, int origDay, BString& outFile, BString& outLine);
+
 enum {
 	MSG_PREV_MONTH = 'prvm', MSG_NEXT_MONTH = 'nxtm', MSG_PREV_YEAR = 'prvy', MSG_NEXT_YEAR = 'nxty',
 	MSG_MONTH_CHOSEN = 'mchs', MSG_YEAR_CHANGED = 'ychg', MSG_TODAY = 'tdy ', MSG_OPEN_ADV = 'opad',
 	MSG_EDIT_FILE = 'edfl', MSG_CHECK_ALARMS = 'chal', MSG_TEST_NOTIFY = 'tstn', MSG_TOGGLE_SUN = 'tgsn',
-	MSG_VIEW_MONTH = 'vwmn', MSG_VIEW_WEEK = 'vwwk', MSG_VIEW_DAY = 'vwdy', MSG_LANG_PL = 'lnpl', MSG_LANG_EN = 'lnen', MSG_ABOUT = 'abou', MSG_TOGGLE_MOON = 'tgmn'
+	MSG_VIEW_MONTH = 'vwmn', MSG_VIEW_WEEK = 'vwwk', MSG_VIEW_DAY = 'vwdy', MSG_LANG_PL = 'lnpl', MSG_LANG_EN = 'lnen', MSG_ABOUT = 'abou', MSG_TOGGLE_MOON = 'tgmn', MSG_OPEN_COLORS = 'opcl', MSG_OPEN_SEARCH = 'opsr', MSG_TOGGLE_TRAY = 'tgtr'
 };
 
 BBitmap* MainWindow::MakeSmallIcon(int type) const {
@@ -71,6 +82,15 @@ BBitmap* MainWindow::MakeSmallIcon(int type) const {
 		v->SetHighColor(30, 70, 160); v->FillRect(BRect(2, 3, 13, 13));
 		v->SetHighColor(245, 245, 245); v->FillRect(BRect(6, 3, 9, 13)); v->FillRect(BRect(2, 7, 13, 9));
 		v->SetHighColor(215, 40, 40); v->FillRect(BRect(7, 3, 8, 13)); v->FillRect(BRect(2, 8, 13, 8));
+	} else if (type == 12) {
+		v->SetHighColor(200, 45, 50);  v->FillRect(BRect(2, 2, 7, 7));
+		v->SetHighColor(40, 150, 85);  v->FillRect(BRect(8, 2, 13, 7));
+		v->SetHighColor(45, 125, 200); v->FillRect(BRect(2, 8, 7, 13));
+		v->SetHighColor(225, 130, 30); v->FillRect(BRect(8, 8, 13, 13));
+	} else if (type == 13) {
+		v->SetHighColor(120, 160, 210); v->SetPenSize(1.5f);
+		v->StrokeEllipse(BPoint(6, 6), 4, 4);
+		v->StrokeLine(BPoint(9, 9), BPoint(13, 13));
 	}
 	v->Sync(); bmp->RemoveChild(v); delete v; bmp->Unlock();
 	return bmp;
@@ -91,7 +111,7 @@ BBitmap* MainWindow::MakeAppIcon() const {
 
 MainWindow::MainWindow()
 	: BWindow(BRect(60, 40, 1860, 980), "HaikuRemind", B_TITLED_WINDOW,
-		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS), fAlarmRunner(NULL), fAlarmCooldownUntil(0), fShowMoon(true)
+		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS), fAlarmRunner(NULL), fAlarmCooldownUntil(0), fShowMoon(true), fIgnoreMonitorUntil(0)
 {
 	SetSizeLimits(1450, 4096, 750, 4096);
 	fMenuBar = new BMenuBar("menu_bar");
@@ -153,14 +173,14 @@ MainWindow::MainWindow()
 			.End()
 		.End();
 
-	RebuildMenuBar(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor();
+	LoadSettings(); RebuildMenuBar(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor();
 	BMessage alarmMsg(MSG_CHECK_ALARMS);
 	fAlarmRunner = new BMessageRunner(BMessenger(this), &alarmMsg, 5000000LL);
 	CheckTimedAlarms(false);
 }
 
 MainWindow::~MainWindow() { delete fAlarmRunner; stop_watching(BMessenger(this)); }
-bool MainWindow::QuitRequested() { be_app->PostMessage(B_QUIT_REQUESTED); return true; }
+bool MainWindow::QuitRequested() { SaveSettings(); be_app->PostMessage(B_QUIT_REQUESTED); return true; }
 
 void MainWindow::RebuildMenuBar() {
 	while (fMenuBar->CountItems() > 0) delete fMenuBar->RemoveItem((int32)0);
@@ -176,6 +196,7 @@ void MainWindow::RebuildMenuBar() {
 
 	BMenu* navMenu = new BMenu(TR("Nawigacja", "Navigation"));
 	navMenu->AddItem(new IconMenuItem(TR("Dzisiaj", "Today"), new BMessage(MSG_TODAY), MakeSmallIcon(2), 'T'));
+	navMenu->AddItem(new IconMenuItem(TR("Szukaj przypomnień...", "Search reminders..."), new BMessage(MSG_OPEN_SEARCH), MakeSmallIcon(13), 'F'));
 	navMenu->AddItem(new IconMenuItem(TR("Poprzedni krok", "Previous step"), new BMessage(MSG_PREV_MONTH), MakeSmallIcon(8), B_LEFT_ARROW));
 	navMenu->AddItem(new IconMenuItem(TR("Następny krok", "Next step"), new BMessage(MSG_NEXT_MONTH), MakeSmallIcon(9), B_RIGHT_ARROW));
 	navMenu->AddSeparatorItem();
@@ -200,6 +221,12 @@ void MainWindow::RebuildMenuBar() {
 	fShowMoonItem = new IconMenuItem(TR("Pokazuj fazy księżyca", "Show moon phases"), new BMessage(MSG_TOGGLE_MOON), MakeSmallIcon(2), 'M');
 	fShowMoonItem->SetMarked(fShowMoon);
 	viewMenu->AddItem(fShowMoonItem);
+	viewMenu->AddSeparatorItem();
+	viewMenu->AddItem(new IconMenuItem(TR("Kolory kategorii...", "Category colors..."), new BMessage(MSG_OPEN_COLORS), MakeSmallIcon(12)));
+	BDeskbar db;
+	BMenuItem* trayItem = new IconMenuItem(TR("Ikona w zasobniku Deskbar", "Deskbar tray icon"), new BMessage(MSG_TOGGLE_TRAY), MakeSmallIcon(2));
+	viewMenu->AddItem(trayItem);
+	trayItem->SetMarked(db.HasItem("HaikuRemindTray"));
 	fMenuBar->AddItem(viewMenu);
 
 	BMenu* langMenu = new BMenu(TR("Język / Language", "Language / Język"));
@@ -237,7 +264,12 @@ void MainWindow::SetupNodeMonitor() {
 		}
 	}
 	BEntry entry(remFile.String()); node_ref nref;
-	if (entry.GetNodeRef(&nref) == B_OK) watch_node(&nref, B_WATCH_STAT, BMessenger(this));
+	if (entry.GetNodeRef(&nref) == B_OK)
+		watch_node(&nref, entry.IsDirectory() ? (B_WATCH_DIRECTORY | B_WATCH_STAT) : B_WATCH_STAT, BMessenger(this));
+	BString incDir(remFile); incDir += "/include.d";
+	BEntry incEntry(incDir.String()); node_ref iref;
+	if (incEntry.GetNodeRef(&iref) == B_OK && incEntry.IsDirectory())
+		watch_node(&iref, B_WATCH_DIRECTORY | B_WATCH_STAT, BMessenger(this));
 }
 
 void MainWindow::LoadRemindersForMonth() {
@@ -247,18 +279,14 @@ void MainWindow::LoadRemindersForMonth() {
 	const char* engM[] = { "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec" };
 	BString cmd;
 	if (fShowMoon) {
-		FILE* mf = fopen("/tmp/haikuremind_moon.rem", "w");
-		if (mf) {
-			for (int ph = 0; ph < 4; ph++) {
-				fprintf(mf, "SET md%d moondate(%d, '%04d-%02d-01')\n", ph, ph, y, m);
-				fprintf(mf, "REM [md%d] MSG __MOON__%d|[moontime(%d, md%d)]\n", ph, ph, ph, ph);
-				fprintf(mf, "SET md2_%d moondate(%d, md%d + 1)\n", ph, ph, ph);
-				fprintf(mf, "REM [md2_%d] MSG __MOON__%d|[moontime(%d, md2_%d)]\n", ph, ph, ph, ph);
-			}
-			fclose(mf);
-		}
-		cmd.SetToFormat("remind -s+5 \"%s\" 1 %s %d 2>/dev/null; remind -s+5 /tmp/haikuremind_moon.rem 1 %s %d 2>/dev/null",
-			GetRemindersFilePath().String(), engM[m - 1], y, engM[m - 1], y);
+		cmd.SetToFormat("remind -s+5 - 1 %s %d 2>/dev/null << 'EOF'\n"
+			"INCLUDE %s\n"
+			"SET md0 moondate(0, '%04d-%02d-01')\nREM [md0] MSG __MOON__0|[moontime(0, md0)]\nREM [moondate(0, md0+1)] MSG __MOON__0|[moontime(0, moondate(0, md0+1))]\n"
+			"SET md1 moondate(1, '%04d-%02d-01')\nREM [md1] MSG __MOON__1|[moontime(1, md1)]\nREM [moondate(1, md1+1)] MSG __MOON__1|[moontime(1, moondate(1, md1+1))]\n"
+			"SET md2 moondate(2, '%04d-%02d-01')\nREM [md2] MSG __MOON__2|[moontime(2, md2)]\nREM [moondate(2, md2+1)] MSG __MOON__2|[moontime(2, moondate(2, md2+1))]\n"
+			"SET md3 moondate(3, '%04d-%02d-01')\nREM [md3] MSG __MOON__3|[moontime(3, md3)]\nREM [moondate(3, md3+1)] MSG __MOON__3|[moontime(3, moondate(3, md3+1))]\n"
+			"EOF",
+			engM[m - 1], y, GetRemindersFilePath().String(), y, m, y, m, y, m, y, m);
 	} else {
 		cmd.SetToFormat("remind -s+5 \"%s\" 1 %s %d 2>/dev/null", GetRemindersFilePath().String(), engM[m - 1], y);
 	}
@@ -278,14 +306,22 @@ void MainWindow::LoadRemindersForMonth() {
 				}
 			} else {
 				char c2[64], c3[64], c4[64], c5[64], rest[1024];
-				if (sscanf(line, "%d/%d/%d %63s %63s %63s %63s %[^\n]", &ry, &rm, &rd, c2, c3, c4, c5, rest) == 8)
-					fDayEvents[rd].push_back(BString(rest));
+				if (sscanf(line, "%d/%d/%d %63s %63s %63s %63s %[^\n]", &ry, &rm, &rd, c2, c3, c4, c5, rest) == 8) {
+					BString evText(rest), cleanTxt(rest), matchedF;
+					int sp = cleanTxt.FindFirst(' ');
+					if (sp > 0 && cleanTxt.FindFirst(':') > 0 && cleanTxt.FindFirst(':') < sp) cleanTxt.Remove(0, sp + 1);
+					BString dummyLine;
+					FindReminderInTree(GetRemindersFilePath(), cleanTxt, y, m, rd, matchedF, dummyLine);
+					CalendarEvent cev = { evText, GetCategoryColorForFile(matchedF) };
+					fDayEvents[rd].push_back(cev);
+				}
 			}
 		}
 	}
 	pclose(pipe);
 	fCalendarView->SetDayEvents(fDayEvents);
 	fCalendarView->SetMoonPhases(fMoonPhases);
+	UpdateIfNeeded();
 }
 
 void MainWindow::UpdateBottomBoxes() {
@@ -295,7 +331,7 @@ void MainWindow::UpdateBottomBoxes() {
 	fClockBox->SetText(clockStr.String());
 
 	int d = fCalendarView->SelectedDay(), count = 0;
-	std::map<int, std::vector<BString> >::const_iterator it = fDayEvents.find(d);
+	std::map<int, std::vector<CalendarEvent> >::const_iterator it = fDayEvents.find(d);
 	if (it != fDayEvents.end()) count = (int)it->second.size();
 
 	BString queueStr;
@@ -311,10 +347,10 @@ void MainWindow::OpenAddDialog() {
 
 void MainWindow::DeleteLastReminderForSelectedDay() {
 	int d = fCalendarView->SelectedDay();
-	std::map<int, std::vector<BString> >::iterator it = fDayEvents.find(d);
+	std::map<int, std::vector<CalendarEvent> >::iterator it = fDayEvents.find(d);
 	if (it == fDayEvents.end() || it->second.empty()) return;
 
-	BString targetDesc = it->second.back(), remFile = GetRemindersFilePath(), tmpFile(remFile);
+	BString targetDesc = it->second.back().text, remFile = GetRemindersFilePath(), tmpFile(remFile);
 	tmpFile += ".tmp";
 	FILE* in = fopen(remFile.String(), "r"); FILE* out = fopen(tmpFile.String(), "w");
 	if (!in || !out) { if (in) fclose(in); if (out) fclose(out); return; }
@@ -367,21 +403,32 @@ void MainWindow::CheckTimedAlarms(bool forceShowToday) {
 
 void MainWindow::MessageReceived(BMessage* message) {
 	switch (message->what) {
-		case MSG_PREV_MONTH: fCalendarView->StepPrev(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); break;
-		case MSG_NEXT_MONTH: fCalendarView->StepNext(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); break;
-		case MSG_PREV_YEAR:  fCalendarView->SetMonth(fCalendarView->Year() - 1, fCalendarView->Month()); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); break;
-		case MSG_NEXT_YEAR:  fCalendarView->SetMonth(fCalendarView->Year() + 1, fCalendarView->Month()); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); break;
+		case MSG_PREV_MONTH: fCalendarView->StepPrev(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
+		case MSG_NEXT_MONTH: fCalendarView->StepNext(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
+		case MSG_PREV_YEAR:  fCalendarView->SetMonth(fCalendarView->Year() - 1, fCalendarView->Month()); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
+		case MSG_NEXT_YEAR:  fCalendarView->SetMonth(fCalendarView->Year() + 1, fCalendarView->Month()); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
 		case MSG_MONTH_CHOSEN: {
-			int32 m; if (message->FindInt32("month", &m) == B_OK) { fCalendarView->SetMonth(fCalendarView->Year(), m); LoadRemindersForMonth(); UpdateBottomBoxes(); } break;
+			int32 m; if (message->FindInt32("month", &m) == B_OK) { fCalendarView->SetMonth(fCalendarView->Year(), m); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); } break;
 		}
 		case MSG_YEAR_CHANGED: {
 			int y = atoi(fYearControl->Text());
-			if (y >= 1970 && y <= 2100) { fCalendarView->SetMonth(y, fCalendarView->Month()); LoadRemindersForMonth(); UpdateBottomBoxes(); }
+			if (y >= 1970 && y <= 2100) { fCalendarView->SetMonth(y, fCalendarView->Month()); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); }
 			else SyncDateControls();
 			break;
 		}
-		case MSG_TODAY: case MSG_CTX_TODAY: fCalendarView->GoToday(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); break;
+		case MSG_TODAY: case MSG_CTX_TODAY: fCalendarView->GoToday(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
 		case MSG_DATE_SELECTED: UpdateBottomBoxes(); break;
+		case MSG_MONTH_WRAPPED: SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
+		case MSG_OPEN_SEARCH: (new SearchWindow(this, GetRemindersFilePath(), fCalendarView->Year()))->Show(); break;
+		case MSG_JUMP_TO_DATE: {
+			int32 jy = 0, jm = 0, jd = 1;
+			if (message->FindInt32("year", &jy) == B_OK && message->FindInt32("month", &jm) == B_OK) {
+				message->FindInt32("day", &jd);
+				fCalendarView->SetDate(jy, jm, jd);
+				SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor();
+			}
+			break;
+		}
 		case MSG_DATE_INVOKED: case MSG_OPEN_ADV: case MSG_CTX_ADD: {
 			UpdateBottomBoxes(); int32 hour = -1; message->FindInt32("hour", &hour);
 			(new AddReminderWindow(this, fCalendarView->Year(), fCalendarView->Month(),
@@ -396,7 +443,9 @@ void MainWindow::MessageReceived(BMessage* message) {
 			break;
 		}
 		case MSG_CTX_DEL_LAST: DeleteLastReminderForSelectedDay(); break;
-		case MSG_REMINDER_ADDED: LoadRemindersForMonth(); UpdateBottomBoxes(); break;
+		case MSG_REMINDER_ADDED:
+			fIgnoreMonitorUntil = system_time() + 1500000LL;
+			LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
 		case MSG_CHECK_ALARMS:
 			if (fAlarmCooldownUntil > 0 && system_time() >= fAlarmCooldownUntil) {
 				fAlarmCooldownUntil = 0;
@@ -412,13 +461,35 @@ void MainWindow::MessageReceived(BMessage* message) {
 			CheckTimedAlarms(true); break;
 		case MSG_TOGGLE_SUN: { bool sun = !fCalendarView->IsSundayFirst(); fCalendarView->SetSundayFirst(sun); fSundayFirstItem->SetMarked(sun); break; }
 		case MSG_TOGGLE_MOON: { fShowMoon = !fShowMoon; fShowMoonItem->SetMarked(fShowMoon); LoadRemindersForMonth(); break; }
+		case MSG_OPEN_COLORS: (new CategoryColorsWindow(this, GetRemindersFilePath()))->Show(); break;
+		case MSG_COLORS_UPDATED: LoadRemindersForMonth(); SaveSettings(); break;
+		case MSG_TOGGLE_TRAY: {
+			BDeskbar db;
+			if (db.HasItem("HaikuRemindTray")) {
+				db.RemoveItem("HaikuRemindTray");
+			} else {
+				app_info info;
+				if (be_app->GetAppInfo(&info) == B_OK)
+					db.AddItem(&info.ref);
+			}
+			RebuildMenuBar();
+			break;
+		}
 		case MSG_VIEW_MONTH: fCalendarView->SetViewMode(CAL_VIEW_MONTH); fToolBar->SetActiveViewMode(0); fViewMonthItem->SetMarked(true); fViewWeekItem->SetMarked(false); fViewDayItem->SetMarked(false); break;
 		case MSG_VIEW_WEEK:  fCalendarView->SetViewMode(CAL_VIEW_WEEK);  fToolBar->SetActiveViewMode(1); fViewMonthItem->SetMarked(false); fViewWeekItem->SetMarked(true); fViewDayItem->SetMarked(false); break;
 		case MSG_VIEW_DAY:   fCalendarView->SetViewMode(CAL_VIEW_DAY);   fToolBar->SetActiveViewMode(2); fViewMonthItem->SetMarked(false); fViewWeekItem->SetMarked(false); fViewDayItem->SetMarked(true); break;
 		case MSG_LANG_PL: gLang = LANG_PL; RebuildMenuBar(); SyncDateControls(); UpdateBottomBoxes(); fToolBar->Invalidate(); fCalendarView->Invalidate(); break;
 		case MSG_LANG_EN: gLang = LANG_EN; RebuildMenuBar(); SyncDateControls(); UpdateBottomBoxes(); fToolBar->Invalidate(); fCalendarView->Invalidate(); break;
-		case B_NODE_MONITOR: LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
-		case MSG_EDIT_FILE: case MSG_CTX_EDIT: { entry_ref ref; if (get_ref_for_path(GetRemindersFilePath().String(), &ref) == B_OK) be_roster->Launch(&ref); break; }
+		case B_NODE_MONITOR:
+			if (system_time() < fIgnoreMonitorUntil) break;
+			LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
+		case MSG_EDIT_FILE: case MSG_CTX_EDIT: {
+			BString p = GetRemindersFilePath();
+			BEntry e(p.String());
+			if (e.IsDirectory()) p += "/100-tkremind.rem";
+			entry_ref ref; if (get_ref_for_path(p.String(), &ref) == B_OK) be_roster->Launch(&ref);
+			break;
+		}
 		case MSG_ABOUT: {
 			BAboutWindow* about = new BAboutWindow("HaikuRemind", "application/x-vnd.HaikuRemind");
 			about->AddDescription(TR(
@@ -433,4 +504,55 @@ void MainWindow::MessageReceived(BMessage* message) {
 		}
 		default: BWindow::MessageReceived(message); break;
 	}
+}
+
+void MainWindow::LoadSettings() {
+	BPath path;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK) return;
+	path.Append("HaikuRemind");
+	BFile file(path.Path(), B_READ_ONLY);
+	BMessage msg;
+	if (file.InitCheck() != B_OK || msg.Unflatten(&file) != B_OK) return;
+
+	int32 lang = 0, viewMode = 0;
+	bool sunFirst = false, showMoon = true;
+	BRect frame;
+	if (msg.FindInt32("lang", &lang) == B_OK) gLang = (AppLanguage)lang;
+	if (msg.FindInt32("view_mode", &viewMode) == B_OK) {
+		fCalendarView->SetViewMode((CalendarViewMode)viewMode);
+		fToolBar->SetActiveViewMode(viewMode);
+	}
+	if (msg.FindBool("sunday_first", &sunFirst) == B_OK) fCalendarView->SetSundayFirst(sunFirst);
+	if (msg.FindBool("show_moon", &showMoon) == B_OK) fShowMoon = showMoon;
+	int32 cCount = 0;
+	if (msg.FindInt32("cat_count", &cCount) == B_OK) {
+		for (int32 i = 0; i < cCount; i++) {
+			BString k; rgb_color c;
+			if (msg.FindString("cat_name", i, &k) == B_OK && msg.FindColor("cat_col", i, &c) == B_OK)
+				gCustomCategoryColors[k] = c;
+		}
+	}
+	if (msg.FindRect("window_frame", &frame) == B_OK && frame.IsValid()) {
+		MoveTo(frame.LeftTop());
+		ResizeTo(frame.Width(), frame.Height());
+	}
+}
+
+void MainWindow::SaveSettings() {
+	BPath path;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK) return;
+	path.Append("HaikuRemind");
+	BMessage msg('stng');
+	msg.AddInt32("lang", (int32)gLang);
+	msg.AddInt32("view_mode", (int32)fCalendarView->ViewMode());
+	msg.AddBool("sunday_first", fCalendarView->IsSundayFirst());
+	msg.AddBool("show_moon", fShowMoon);
+	msg.AddRect("window_frame", Frame());
+	msg.AddInt32("cat_count", (int32)gCustomCategoryColors.size());
+	for (std::map<BString, rgb_color>::const_iterator it = gCustomCategoryColors.begin(); it != gCustomCategoryColors.end(); ++it) {
+		msg.AddString("cat_name", it->first);
+		msg.AddColor("cat_col", it->second);
+	}
+	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+	if (file.InitCheck() == B_OK) msg.Flatten(&file);
 }
