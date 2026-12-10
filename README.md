@@ -43,14 +43,30 @@ pkgman install ./haikuremind-1.0.0-1-x86_64.hpkg
 
 MIT License. Remind engine is created and maintained by Dianne Skoll.
 
-## Command-Line Notification Script (`crontab`)
+## Background Notifications (`UserBootscript` or `cronie`)
 
 The package installs `haikuremind-notify` into `/boot/system/bin/haikuremind-notify` for background desktop alerts without keeping the GUI window open:
 
 * `haikuremind-notify` — checks reminders scheduled for the current minute (`AT HH:MM`) and triggers a native `BNotification` if due.
 * `haikuremind-notify --today` — displays all reminders scheduled for today.
 
-### Example `crontab` entry
+### Option 1: Built-in `UserBootscript` (recommended, zero dependencies)
+Haiku does not include `cron` by default. Add the following loop to `/boot/home/config/settings/boot/UserBootscript` to show today's reminders at login and check timed alarms every minute:
+
+```sh
+(
+	sleep 5
+	/boot/system/bin/haikuremind-notify --today
+	while true; do
+		sleep 60
+		/boot/system/bin/haikuremind-notify
+	done
+) &
+```
+
+### Option 2: Classic `crontab` via `cronie`
+If you prefer traditional `crontab`, install `cronie` from HaikuPorts (`pkgman install cronie`) and add:
+
 ```cron
 * * * * * /boot/system/bin/haikuremind-notify
 0 8 * * * /boot/system/bin/haikuremind-notify --today
