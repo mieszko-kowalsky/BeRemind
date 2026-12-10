@@ -16,6 +16,7 @@ ARCHITECTURES="all"
 PROVIDES="
 	haikuremind = $portVersion
 	app:HaikuRemind = $portVersion
+	cmd:haikuremind_notify = $portVersion
 	"
 REQUIRES="
 	haiku
@@ -45,5 +46,8 @@ INSTALL()
 {
 	mkdir -p $appsDir/HaikuRemind
 	cp objects/HaikuRemind $appsDir/HaikuRemind/HaikuRemind
+	mkdir -p $binDir
+	cp haikuremind-notify $binDir/haikuremind-notify
+	chmod 755 $binDir/haikuremind-notify
 	addAppDeskbarSymlink $appsDir/HaikuRemind/HaikuRemind
 }

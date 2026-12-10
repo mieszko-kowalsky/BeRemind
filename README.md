@@ -42,3 +42,16 @@ pkgman install ./haikuremind-1.0.0-1-x86_64.hpkg
 ## License
 
 MIT License. Remind engine is created and maintained by Dianne Skoll.
+
+## Command-Line Notification Script (`crontab`)
+
+The package installs `haikuremind-notify` into `/boot/system/bin/haikuremind-notify` for background desktop alerts without keeping the GUI window open:
+
+* `haikuremind-notify` — checks reminders scheduled for the current minute (`AT HH:MM`) and triggers a native `BNotification` if due.
+* `haikuremind-notify --today` — displays all reminders scheduled for today.
+
+### Example `crontab` entry
+```cron
+* * * * * /boot/system/bin/haikuremind-notify
+0 8 * * * /boot/system/bin/haikuremind-notify --today
+```

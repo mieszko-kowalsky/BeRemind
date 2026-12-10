@@ -1,0 +1,35 @@
+#!/bin/sh
+
+REM_FILE="$HOME/.reminders"
+APP_BIN="/boot/system/apps/HaikuRemind/HaikuRemind"
+MODE="$1"
+
+[ ! -f "$REM_FILE" ] && exit 0
+
+TODAY=$(date +%Y/%m/%d)
+NOW_MINS=$(( $(date +%-H) * 60 + $(date +%-M) ))
+
+remind -s "$REM_FILE" 2>/dev/null | while IFS= read -r line; do
+	DATE_PART=$(echo "$line" | awk '{print $1}')
+	[ "$DATE_PART" != "$TODAY" ] && continue
+
+	MINS_PART=$(echo "$line" | awk '{print $5}')
+	MSG_TEXT=$(echo "$line" | cut -d' ' -f6-)
+
+	echo "$MSG_TEXT" | grep -q "__MOON__" && continue
+
+	SHOULD_SEND=0
+	if [ "$MODE" = "--today" ]; then
+		SHOULD_SEND=1
+	elif [ "$MINS_PART" != "*" ] && [ "$MINS_PART" -eq "$NOW_MINS" ] 2>/dev/null; then
+		SHOULD_SEND=1
+	fi
+
+	if [ "$SHOULD_SEND" -eq 1 ]; then
+		if [ -f "$APP_BIN" ]; then
+			notify --type information --app "HaikuRemind" --icon "$APP_BIN" --title "Przypomnienie" "$MSG_TEXT"
+		else
+			notify --type information --app "HaikuRemind" --title "Przypomnienie" "$MSG_TEXT"
+		fi
+	fi
+done

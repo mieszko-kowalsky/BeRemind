@@ -46,6 +46,9 @@ echo "==> 3. Przygotowanie struktury pakietu .hpkg..."
 rm -rf "$BUILD_DIR"
 mkdir -p "${BUILD_DIR}/apps/${APP_NAME}"
 mkdir -p "${BUILD_DIR}/data/deskbar/menu/Applications"
+mkdir -p "${BUILD_DIR}/bin"
+cp haikuremind-notify "${BUILD_DIR}/bin/haikuremind-notify"
+chmod 755 "${BUILD_DIR}/bin/haikuremind-notify"
 
 cp "$BIN_PATH" "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}"
 chmod 755 "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}"
@@ -71,6 +74,7 @@ copyrights {
 provides {
 	${PKG_NAME} = ${VERSION}
 	app:${APP_NAME} = ${VERSION}
+	cmd:haikuremind_notify = ${VERSION}
 }
 requires {
 	haiku
