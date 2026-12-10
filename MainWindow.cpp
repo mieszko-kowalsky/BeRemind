@@ -109,7 +109,7 @@ MainWindow::MainWindow()
 
 	BButton* prevBtn = new BButton("prev", "<", new BMessage(MSG_PREV_MONTH));
 	prevBtn->SetFont(&barFont); prevBtn->SetExplicitMinSize(BSize(24, 24)); prevBtn->SetExplicitMaxSize(BSize(24, 24));
-	fTodayBtn = new BButton("today", TR("Dzis", "Today"), new BMessage(MSG_TODAY));
+	fTodayBtn = new BButton("today", TR("Dziś", "Today"), new BMessage(MSG_TODAY));
 	fTodayBtn->SetFont(&barFont); fTodayBtn->SetExplicitMinSize(BSize(58, 24)); fTodayBtn->SetExplicitMaxSize(BSize(58, 24));
 	BButton* nextBtn = new BButton("next", ">", new BMessage(MSG_NEXT_MONTH));
 	nextBtn->SetFont(&barFont); nextBtn->SetExplicitMinSize(BSize(24, 24)); nextBtn->SetExplicitMaxSize(BSize(24, 24));
@@ -117,7 +117,7 @@ MainWindow::MainWindow()
 	BGroupView* navGroup = new BGroupView(B_HORIZONTAL, 0);
 	BLayoutBuilder::Group<>(navGroup).SetInsets(0).Add(prevBtn).Add(fTodayBtn).Add(nextBtn);
 
-	fMonthMenu = new BPopUpMenu("Miesiac"); fMonthMenu->SetFont(&barFont);
+	fMonthMenu = new BPopUpMenu("Miesiąc"); fMonthMenu->SetFont(&barFont);
 	for (int i = 0; i < 12; i++) {
 		BMessage* msg = new BMessage(MSG_MONTH_CHOSEN); msg->AddInt32("month", i + 1);
 		fMonthMenu->AddItem(new BMenuItem(MonthName(i + 1), msg));
@@ -166,43 +166,43 @@ void MainWindow::RebuildMenuBar() {
 	while (fMenuBar->CountItems() > 0) delete fMenuBar->RemoveItem((int32)0);
 
 	BMenu* fileMenu = new BMenu(TR("Plik", "File"));
-	fileMenu->AddItem(new IconMenuItem(TR("Nowe przypomnienie...", "New reminder..."), new BMessage(MSG_OPEN_ADV), MakeSmallIcon(0), 'N'));
+	fileMenu->AddItem(new IconMenuItem(TR("Nowe przypomnieńie...", "New reminder..."), new BMessage(MSG_OPEN_ADV), MakeSmallIcon(0), 'N'));
 	fileMenu->AddItem(new IconMenuItem(TR("Edytuj plik ~/.reminders...", "Edit ~/.reminders file..."), new BMessage(MSG_EDIT_FILE), MakeSmallIcon(1), 'E'));
 	fileMenu->AddSeparatorItem();
 	fileMenu->AddItem(new IconMenuItem(TR("O HaikuRemind...", "About HaikuRemind..."), new BMessage(MSG_ABOUT), MakeSmallIcon(2)));
 	fileMenu->AddSeparatorItem();
-	fileMenu->AddItem(new IconMenuItem(TR("Zakoncz", "Quit"), new BMessage(B_QUIT_REQUESTED), MakeSmallIcon(7), 'Q'));
+	fileMenu->AddItem(new IconMenuItem(TR("Zakończ", "Quit"), new BMessage(B_QUIT_REQUESTED), MakeSmallIcon(7), 'Q'));
 	fMenuBar->AddItem(fileMenu);
 
 	BMenu* navMenu = new BMenu(TR("Nawigacja", "Navigation"));
 	navMenu->AddItem(new IconMenuItem(TR("Dzisiaj", "Today"), new BMessage(MSG_TODAY), MakeSmallIcon(2), 'T'));
 	navMenu->AddItem(new IconMenuItem(TR("Poprzedni krok", "Previous step"), new BMessage(MSG_PREV_MONTH), MakeSmallIcon(8), B_LEFT_ARROW));
-	navMenu->AddItem(new IconMenuItem(TR("Nastepny krok", "Next step"), new BMessage(MSG_NEXT_MONTH), MakeSmallIcon(9), B_RIGHT_ARROW));
+	navMenu->AddItem(new IconMenuItem(TR("Następny krok", "Next step"), new BMessage(MSG_NEXT_MONTH), MakeSmallIcon(9), B_RIGHT_ARROW));
 	navMenu->AddSeparatorItem();
-	fTestNotifyItem = new IconMenuItem(TR("Pokaz alarmy na dzis", "Show today's alarms"), new BMessage(MSG_TEST_NOTIFY), MakeSmallIcon(3), 'A');
+	fTestNotifyItem = new IconMenuItem(TR("Pokaż alarmy na dziś", "Show today's alarms"), new BMessage(MSG_TEST_NOTIFY), MakeSmallIcon(3), 'A');
 	fTestNotifyItem->SetEnabled(system_time() >= fAlarmCooldownUntil);
 	navMenu->AddItem(fTestNotifyItem);
 	navMenu->AddSeparatorItem();
-	fSundayFirstItem = new IconMenuItem(TR("Tydzien zaczyna sie od Niedzieli", "Week starts on Sunday"), new BMessage(MSG_TOGGLE_SUN), MakeSmallIcon(5), 'W');
+	fSundayFirstItem = new IconMenuItem(TR("Tydzień zaczyna sie od Niedzieli", "Week starts on Sunday"), new BMessage(MSG_TOGGLE_SUN), MakeSmallIcon(5), 'W');
 	fSundayFirstItem->SetMarked(fCalendarView->IsSundayFirst());
 	navMenu->AddItem(fSundayFirstItem);
 	fMenuBar->AddItem(navMenu);
 
 	BMenu* viewMenu = new BMenu(TR("Widok", "View"));
-	fViewMonthItem = new IconMenuItem(TR("Miesiac", "Month"), new BMessage(MSG_VIEW_MONTH), MakeSmallIcon(4), '1');
+	fViewMonthItem = new IconMenuItem(TR("Miesiąc", "Month"), new BMessage(MSG_VIEW_MONTH), MakeSmallIcon(4), '1');
 	fViewMonthItem->SetMarked(fCalendarView->ViewMode() == CAL_VIEW_MONTH);
-	fViewWeekItem = new IconMenuItem(TR("Tydzien", "Week"), new BMessage(MSG_VIEW_WEEK), MakeSmallIcon(5), '2');
+	fViewWeekItem = new IconMenuItem(TR("Tydzień", "Week"), new BMessage(MSG_VIEW_WEEK), MakeSmallIcon(5), '2');
 	fViewWeekItem->SetMarked(fCalendarView->ViewMode() == CAL_VIEW_WEEK);
-	fViewDayItem = new IconMenuItem(TR("Dzien", "Day"), new BMessage(MSG_VIEW_DAY), MakeSmallIcon(6), '3');
+	fViewDayItem = new IconMenuItem(TR("Dzień", "Day"), new BMessage(MSG_VIEW_DAY), MakeSmallIcon(6), '3');
 	fViewDayItem->SetMarked(fCalendarView->ViewMode() == CAL_VIEW_DAY);
 	viewMenu->AddItem(fViewMonthItem); viewMenu->AddItem(fViewWeekItem); viewMenu->AddItem(fViewDayItem);
 	viewMenu->AddSeparatorItem();
-	fShowMoonItem = new IconMenuItem(TR("Pokazuj fazy ksiezyca", "Show moon phases"), new BMessage(MSG_TOGGLE_MOON), MakeSmallIcon(2), 'M');
+	fShowMoonItem = new IconMenuItem(TR("Pokazuj fazy księżyca", "Show moon phases"), new BMessage(MSG_TOGGLE_MOON), MakeSmallIcon(2), 'M');
 	fShowMoonItem->SetMarked(fShowMoon);
 	viewMenu->AddItem(fShowMoonItem);
 	fMenuBar->AddItem(viewMenu);
 
-	BMenu* langMenu = new BMenu(TR("Jezyk / Language", "Language / Jezyk"));
+	BMenu* langMenu = new BMenu(TR("Język / Language", "Language / Język"));
 	fLangPlItem = new IconMenuItem("Polski", new BMessage(MSG_LANG_PL), MakeSmallIcon(10)); fLangPlItem->SetMarked(gLang == LANG_PL);
 	fLangEnItem = new IconMenuItem("English", new BMessage(MSG_LANG_EN), MakeSmallIcon(11)); fLangEnItem->SetMarked(gLang == LANG_EN);
 	langMenu->AddItem(fLangPlItem); langMenu->AddItem(fLangEnItem);
@@ -211,7 +211,7 @@ void MainWindow::RebuildMenuBar() {
 
 void MainWindow::SyncDateControls() {
 	int m = fCalendarView->Month(), y = fCalendarView->Year();
-	fTodayBtn->SetLabel(TR("Dzis", "Today"));
+	fTodayBtn->SetLabel(TR("Dziś", "Today"));
 	for (int i = 0; i < 12; i++) if (fMonthMenu->ItemAt(i)) fMonthMenu->ItemAt(i)->SetLabel(MonthName(i + 1));
 	if (m >= 1 && m <= 12) {
 		fMonthMenu->ItemAt(m - 1)->SetMarked(true);
@@ -232,7 +232,7 @@ void MainWindow::SetupNodeMonitor() {
 	if (!testEntry.Exists()) {
 		FILE* initFile = fopen(remFile.String(), "w");
 		if (initFile) {
-			fputs("# Plik konfiguracji przypomnien HaikuRemind (~/.reminders)\n# Przyklad: REM Dec 25 MSG Boze Narodzenie\n\n", initFile);
+			fputs("# Plik konfiguracji przypomnień HaikuRemind (~/.reminders)\n# Przyklad: REM Dec 25 MSG Boze Narodzenie\n\n", initFile);
 			fclose(initFile);
 		}
 	}
@@ -299,8 +299,8 @@ void MainWindow::UpdateBottomBoxes() {
 	if (it != fDayEvents.end()) count = (int)it->second.size();
 
 	BString queueStr;
-	if (count == 0) queueStr.SetToFormat("%02d.%02d: %s", d, fCalendarView->Month(), TR("brak wpisow", "no entries"));
-	else queueStr.SetToFormat("%02d.%02d: %d %s", d, fCalendarView->Month(), count, TR("wpis(ow)", "item(s)"));
+	if (count == 0) queueStr.SetToFormat("%02d.%02d: %s", d, fCalendarView->Month(), TR("brak wpisów", "no entries"));
+	else queueStr.SetToFormat("%02d.%02d: %d %s", d, fCalendarView->Month(), count, TR("wpis(ów)", "item(s)"));
 	fQueueBox->SetText(queueStr.String());
 }
 
@@ -360,7 +360,7 @@ void MainWindow::CheckTimedAlarms(bool forceShowToday) {
 		BBitmap* icon = MakeAppIcon();
 		BNotification note(B_INFORMATION_NOTIFICATION);
 		note.SetGroup("HaikuRemind"); note.SetTitle("HaikuRemind");
-		note.SetContent(TR("Brak zaplanowanych przypomnien na dzisiaj.", "No reminders scheduled for today."));
+		note.SetContent(TR("Brak zaplanowanych przypomnień na dzisiaj.", "No reminders scheduled for today."));
 		note.SetIcon(icon); note.Send(); delete icon;
 	}
 }
@@ -422,7 +422,7 @@ void MainWindow::MessageReceived(BMessage* message) {
 		case MSG_ABOUT: {
 			BAboutWindow* about = new BAboutWindow("HaikuRemind", "application/x-vnd.HaikuRemind");
 			about->AddDescription(TR(
-				"Natywny interfejs graficzny (C++ / Haiku API) dla silnika kalendarza i przypomnien Remind.",
+				"Natywny interfejs graficzny (C++ / Haiku API) dla silnika kalendarza i przypomnień Remind.",
 				"Native graphical interface (C++ / Haiku API) for the Remind calendar and alarm engine."));
 			about->AddCopyright(2026, "Haiku OS Community");
 			about->AddExtraInfo(TR(

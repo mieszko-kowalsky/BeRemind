@@ -76,13 +76,13 @@ void ToolBarView::Draw(BRect updateRect) {
 	StrokeLine(BPoint(0, b.bottom), BPoint(b.right, b.bottom));
 
 	const char* tips[7] = {
-		TR("Dodaj przypomnienie...", "Add reminder..."),
+		TR("Dodaj przypomnieńie...", "Add reminder..."),
 		TR("Edytuj plik ~/.reminders", "Edit ~/.reminders file"),
-		TR("Pokaz alarmy na dzis", "Show today's alarms"),
-		TR("Przejdz do Dzisiaj", "Go to Today"),
-		TR("Widok: Miesiac", "View: Month"),
-		TR("Widok: Tydzien", "View: Week"),
-		TR("Widok: Dzien", "View: Day")
+		TR("Pokaż alarmy na dziś", "Show today's alarms"),
+		TR("Przejdź do Dzisiaj", "Go to Today"),
+		TR("Widok: Miesiąc", "View: Month"),
+		TR("Widok: Tydzień", "View: Week"),
+		TR("Widok: Dzień", "View: Day")
 	};
 
 	for (int i = 0; i < 7; i++) {

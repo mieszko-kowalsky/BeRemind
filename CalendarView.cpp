@@ -78,17 +78,17 @@ void CalendarView::SetMoonPhases(const std::map<int, MoonPhaseInfo>& moons) { fM
 void CalendarView::ShowContextMenu(BPoint screenWhere, bool hasEvents) {
 	BPopUpMenu* menu = new BPopUpMenu("ctx_menu", false, false);
 	BString addLabel;
-	addLabel.SetToFormat(TR("Dodaj przypomnienie (%04d-%02d-%02d)...", "Add reminder (%04d-%02d-%02d)..."),
+	addLabel.SetToFormat(TR("Dodaj przypomnieńie (%04d-%02d-%02d)...", "Add reminder (%04d-%02d-%02d)..."),
 		fYear, fMonth, fSelectedDay);
 	menu->AddItem(new BMenuItem(addLabel.String(), new BMessage(MSG_CTX_ADD)));
 
-	BMenuItem* delItem = new BMenuItem(TR("Usun ostatni wpis z tego dnia", "Delete last entry for this day"),
+	BMenuItem* delItem = new BMenuItem(TR("Usuń ostatni wpis z tego dnia", "Delete last entry for this day"),
 		new BMessage(MSG_CTX_DEL_LAST));
 	delItem->SetEnabled(hasEvents);
 	menu->AddItem(delItem);
 
 	menu->AddSeparatorItem();
-	menu->AddItem(new BMenuItem(TR("Przejdz do Dzisiaj", "Go to Today"), new BMessage(MSG_CTX_TODAY)));
+	menu->AddItem(new BMenuItem(TR("Przejdź do Dzisiaj", "Go to Today"), new BMessage(MSG_CTX_TODAY)));
 	menu->AddItem(new BMenuItem(TR("Edytuj plik ~/.reminders...", "Edit ~/.reminders file..."), new BMessage(MSG_CTX_EDIT)));
 	menu->SetTargetForItems(Window());
 	menu->Go(screenWhere, true, true, true);
@@ -249,7 +249,7 @@ void CalendarView::DrawWeekView(BRect bounds) {
 	SetHighColor(tint_color(ui_color(B_PANEL_BACKGROUND_COLOR), B_DARKEN_1_TINT));
 	FillRect(allDayLblRect); SetHighColor(gridLine); StrokeRect(allDayLblRect);
 	SetFont(&smallFont); SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
-	DrawString(TR("Caly dz.", "All day"), BPoint(4, headerH + 26));
+	DrawString(TR("Cały dz.", "All day"), BPoint(4, headerH + 26));
 
 	for (int col = 0; col < 7; col++) {
 		struct tm dt = {}; dt.tm_year = fYear - 1900; dt.tm_mon = fMonth - 1; dt.tm_mday = startDayOffset + col; mktime(&dt);
@@ -327,7 +327,7 @@ void CalendarView::DrawDayView(BRect bounds) {
 	GetFont(&smallFont); smallFont.SetSize(titleFont.Size() * 0.78f);
 
 	BString hdr; hdr.SetToFormat("%s, %02d.%02d.%04d (%s %s%s)", FullWeekdayName(dt.tm_wday),
-		fSelectedDay, fMonth, fYear, TR("Tydzien", "Week"), TR("T", "W"), wbuf);
+		fSelectedDay, fMonth, fYear, TR("Tydzień", "Week"), TR("T", "W"), wbuf);
 	SetFont(&titleFont); SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
 	DrawString(hdr.String(), BPoint(10, headerH - 8));
 
@@ -340,7 +340,7 @@ void CalendarView::DrawDayView(BRect bounds) {
 	SetHighColor(tint_color(ui_color(B_PANEL_BACKGROUND_COLOR), B_DARKEN_1_TINT));
 	FillRect(adLbl); SetHighColor(gridLine); StrokeRect(adLbl);
 	SetFont(&smallFont); SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
-	DrawString(TR("Caly dzien", "All day"), BPoint(6, headerH + 30));
+	DrawString(TR("Cały dzień", "All day"), BPoint(6, headerH + 30));
 
 	BRect adArea(timeColW, headerH, bounds.Width() - 1, headerH + allDayH);
 	SetHighColor(tint_color(docBg, B_DARKEN_1_TINT));

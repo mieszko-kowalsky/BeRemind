@@ -8,8 +8,8 @@ const char* TR(const char* pl, const char* en) {
 
 const char* MonthName(int month) {
 	static const char* pl[] = {
-		"Styczen", "Luty", "Marzec", "Kwiecien", "Maj", "Czerwiec",
-		"Lipiec", "Sierpien", "Wrzesien", "Pazdziernik", "Listopad", "Grudzien"
+		"Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec",
+		"Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"
 	};
 	static const char* en[] = {
 		"January", "February", "March", "April", "May", "June",
@@ -20,15 +20,15 @@ const char* MonthName(int month) {
 }
 
 const char* ShortMonthName(int month) {
-	static const char* pl[] = { "Sty", "Lut", "Mar", "Kwi", "Maj", "Cze", "Lip", "Sie", "Wrz", "Paz", "Lis", "Gru" };
+	static const char* pl[] = { "Sty", "Lut", "Mar", "Kwi", "Maj", "Cze", "Lip", "Sie", "Wrz", "Paź", "Lis", "Gru" };
 	static const char* en[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 	if (month < 1 || month > 12) return "";
 	return (gLang == LANG_EN) ? en[month - 1] : pl[month - 1];
 }
 
 const char* WeekdayName(int idx, bool sundayFirst) {
-	static const char* monPl[] = { "Poniedzialek", "Wtorek", "Sroda", "Czwartek", "Piatek", "Sobota", "Niedziela" };
-	static const char* sunPl[] = { "Niedziela", "Poniedzialek", "Wtorek", "Sroda", "Czwartek", "Piatek", "Sobota" };
+	static const char* monPl[] = { "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela" };
+	static const char* sunPl[] = { "Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota" };
 	static const char* monEn[] = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
 	static const char* sunEn[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
 	if (gLang == LANG_EN)
@@ -37,7 +37,7 @@ const char* WeekdayName(int idx, bool sundayFirst) {
 }
 
 const char* FullWeekdayName(int tm_wday) {
-	static const char* pl[] = { "Niedziela", "Poniedzialek", "Wtorek", "Sroda", "Czwartek", "Piatek", "Sobota" };
+	static const char* pl[] = { "Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota" };
 	static const char* en[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
 	if (tm_wday < 0 || tm_wday > 6) return "";
 	return (gLang == LANG_EN) ? en[tm_wday] : pl[tm_wday];
