@@ -3,7 +3,7 @@ set -e
 
 APP_NAME="HaikuRemind"
 PKG_NAME="haikuremind"
-VERSION="1.4.1-1"
+VERSION="1.4.2-1"
 ARCH=$(uname -m)
 BUILD_DIR="pkg_build"
 OUTPUT_HPKG="${PKG_NAME}-${VERSION}-${ARCH}.hpkg"
@@ -49,6 +49,8 @@ mkdir -p "${BUILD_DIR}/data/deskbar/menu/Applications"
 mkdir -p "${BUILD_DIR}/bin"
 cp haikuremind-notify "${BUILD_DIR}/bin/haikuremind-notify"
 chmod 755 "${BUILD_DIR}/bin/haikuremind-notify"
+cp sort-rem "${BUILD_DIR}/bin/sort-rem"
+chmod 755 "${BUILD_DIR}/bin/sort-rem"
 
 cp "$BIN_PATH" "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}"
 chmod 755 "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}"
@@ -75,6 +77,7 @@ provides {
 	${PKG_NAME} = ${VERSION}
 	app:${APP_NAME} = ${VERSION}
 	cmd:haikuremind_notify = ${VERSION}
+	cmd:sort_rem = ${VERSION}
 }
 requires {
 	haiku

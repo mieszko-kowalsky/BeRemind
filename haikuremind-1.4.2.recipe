@@ -17,6 +17,7 @@ PROVIDES="
 	haikuremind = $portVersion
 	app:HaikuRemind = $portVersion
 	cmd:haikuremind_notify = $portVersion
+	cmd:sort_rem = $portVersion
 	"
 REQUIRES="
 	haiku
@@ -49,5 +50,7 @@ INSTALL()
 	mkdir -p $binDir
 	cp haikuremind-notify $binDir/haikuremind-notify
 	chmod 755 $binDir/haikuremind-notify
+	cp sort-rem $binDir/sort-rem
+	chmod 755 $binDir/sort-rem
 	addAppDeskbarSymlink $appsDir/HaikuRemind/HaikuRemind
 }
