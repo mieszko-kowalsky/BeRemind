@@ -17,6 +17,15 @@
 #include "CalendarView.h"
 #include "ToolBarView.h"
 
+struct UndoEntry {
+	BString file1;
+	BString before1;
+	BString after1;
+	BString file2;
+	BString before2;
+	BString after2;
+};
+
 class MainWindow : public BWindow {
 public:
 	MainWindow();
@@ -35,7 +44,12 @@ private:
 	void SetupNodeMonitor();
 	void LoadSettings();
 	void SaveSettings();
+	void PerformUndo();
+	void PerformRedo();
+	void CacheAllFilesState();
+	BString ReadWholeFile(const BString& path) const;
 	BBitmap* MakeSmallIcon(int type) const;
+	BBitmap* MakeNavArrowIcon(bool right) const;
 	BBitmap* MakeAppIcon() const;
 	BString GetRemindersFilePath() const;
 
@@ -57,9 +71,13 @@ private:
 	BTextControl* fYearControl;
 	BStringView* fClockBox;
 	BStringView* fQueueBox;
+	BView* fQueueFrame;
 	BMessageRunner* fAlarmRunner;
 	bigtime_t fAlarmCooldownUntil;
 	bool fShowMoon;
+	std::vector<UndoEntry> fUndoStack;
+	std::vector<UndoEntry> fRedoStack;
+	std::map<BString, BString> fLastKnownFiles;
 	bigtime_t fIgnoreMonitorUntil;
 	std::map<int, std::vector<CalendarEvent> > fDayEvents;
 	std::map<int, MoonPhaseInfo> fMoonPhases;

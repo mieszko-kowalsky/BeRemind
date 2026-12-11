@@ -3,6 +3,7 @@
 
 #include <Window.h>
 #include <TextControl.h>
+#include <TextView.h>
 #include <MenuField.h>
 #include <PopUpMenu.h>
 #include <CheckBox.h>
@@ -16,7 +17,7 @@
 class AddReminderWindow : public BWindow {
 public:
 	AddReminderWindow(BWindow* target, int year, int month, int day, const BString& remFile,
-		const BString& editDesc = "", int initialHour = -1);
+		const BString& editDesc = "", int initialHour = -1, const BString& knownFile = "", int knownLine = -1);
 	virtual ~AddReminderWindow();
 
 	virtual void MessageReceived(BMessage* message);
@@ -35,45 +36,62 @@ private:
 	int fOrigYear;
 	int fOrigMonth;
 	int fOrigDay;
+	int fKnownLine;
 	BString fRemFile;
 	BString fOriginalLine;
 	BString fMatchedFile;
 	bool fIsEditMode;
 
-	// 3 tryby daty + listy wyboru dnia, miesiaca i roku
+	// 3 tryby daty
 	BRadioButton* fModeExactRadio;
 	BPopUpMenu* fDayMenu;
 	BPopUpMenu* fMonthMenu;
 	BPopUpMenu* fYearMenu;
 	int fBaseYear;
+	bool fEveryDay;
+	bool fEveryMonth;
+	bool fEveryYear;
 
 	BCheckBox* fRepeatEveryCheck;
 	BTextControl* fEveryDaysControl;
 
 	BRadioButton* fModeOnOrAfterRadio;
+	BPopUpMenu* fAfterNthMenu;
 	BPopUpMenu* fAfterWeekdayMenu;
 
 	BRadioButton* fModeNthInMonthRadio;
 	BPopUpMenu* fNthMenu;
 	BPopUpMenu* fNthWeekdayMenu;
 
-	// Wygasniecie, wyprzedzenie i dni wolne
+	// Wygasniecie (3 listy rozwijane)
 	BCheckBox* fExpireCheck;
-	BTextControl* fExpireControl;
+	BPopUpMenu* fExpDayMenu;
+	BPopUpMenu* fExpMonthMenu;
+	BPopUpMenu* fExpYearMenu;
 
+	// Wyprzedzenie i dni wolne
 	BCheckBox* fAdvanceCheck;
 	BTextControl* fAdvanceDaysControl;
 	BCheckBox* fAdvanceWorkdaysCheck;
-
 	BCheckBox* fWeekendChecks[7];
 
-	// Przypomnienie czasowe
+	// Przypomnienie czasowe + Duration
 	BCheckBox* fTimedCheck;
-	BTextControl* fTimeControl;
+	BTextControl* fTimeHourControl;
+	BTextControl* fTimeMinControl;
 	BCheckBox* fWarnCheck;
 	BTextControl* fWarnMinsControl;
 	BCheckBox* fRepeatMinsCheck;
 	BTextControl* fRepeatMinsControl;
+
+	BCheckBox* fDurationCheck;
+	BTextControl* fDurHourControl;
+	BTextControl* fDurMinControl;
+
+	// Sekcja TODO
+	BCheckBox* fTodoCheck;
+	BTextControl* fCompleteThroughControl;
+	BTextControl* fMaxOverdueControl;
 
 	// Zachowanie w swieta/weekendy
 	BRadioButton* fHolidayAsUsualRadio;
@@ -81,12 +99,15 @@ private:
 	BRadioButton* fHolidayBeforeRadio;
 	BRadioButton* fHolidayAfterRadio;
 
-	// Typ wpisu i tresc
+	// Typ wpisu, plik, Summary, Location, URL, Description
 	BPopUpMenu* fTypeMenu;
 	BPopUpMenu* fFileMenu;
 	std::vector<BString> fAvailableFiles;
-	BTextControl* fBodyControl;
-	BStringView* fPreviewLabel;
+	BTextControl* fSummaryControl;
+	BTextControl* fLocationControl;
+	BTextControl* fUrlControl;
+	BTextView* fDescView;
+	BTextView* fPreviewView;
 };
 
 #endif

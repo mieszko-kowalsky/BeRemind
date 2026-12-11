@@ -262,7 +262,7 @@ void CalendarView::DrawMonthView(BRect bounds) {
 						float badgeTop = yPos - lineH + 3.0f;
 						float badgeBottom = badgeTop + wrapped.size() * lineH + 2.0f;
 						BRect badge(cell.left + 4, badgeTop, cell.right - 4, badgeBottom);
-						EventHitBox hb = { badge, day, it->second[e].text };
+						EventHitBox hb = { badge, day, it->second[e].text, it->second[e].filePath, it->second[e].lineNo };
 						fEventHitBoxes.push_back(hb);
 						SetHighColor(it->second[e].color); FillRoundRect(badge, 3, 3);
 						SetHighColor(255, 255, 255);
@@ -357,7 +357,7 @@ void CalendarView::DrawWeekView(BRect bounds) {
 						std::vector<BString> wrapped = WrapText(it->second[e].text, colW - 12.0f, boldFont);
 						float boxH = (wrapped.size() > 1) ? (hourH * 1.6f) : (hourH - 2.0f);
 						BRect evBox(left + 3, sy + 1, left + colW - 3, sy + 1 + boxH);
-						EventHitBox hb = { evBox, dispDay, it->second[e].text }; fEventHitBoxes.push_back(hb);
+						EventHitBox hb = { evBox, dispDay, it->second[e].text, it->second[e].filePath, it->second[e].lineNo }; fEventHitBoxes.push_back(hb);
 						SetHighColor(it->second[e].color); FillRoundRect(evBox, 3, 3);
 						SetHighColor(255, 255, 255);
 						for (size_t wl = 0; wl < wrapped.size() && wl < 2; wl++)
@@ -491,6 +491,8 @@ void CalendarView::MouseDown(BPoint where) {
 				Window()->PostMessage(MSG_DATE_SELECTED);
 				BMessage msg(MSG_EVENT_CLICKED);
 				msg.AddString("desc", fEventHitBoxes[i].desc);
+			msg.AddString("file", fEventHitBoxes[i].filePath);
+			msg.AddInt32("lineno", fEventHitBoxes[i].lineNo);
 				Window()->PostMessage(&msg);
 				return;
 			}

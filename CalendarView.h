@@ -26,6 +26,8 @@ enum CalendarViewMode {
 struct CalendarEvent {
 	BString text;
 	rgb_color color;
+	BString filePath;
+	int lineNo;
 };
 
 struct MoonPhaseInfo {
@@ -37,6 +39,8 @@ struct EventHitBox {
 	BRect rect;
 	int day;
 	BString desc;
+	BString filePath;
+	int lineNo;
 };
 
 class CalendarView : public BView {

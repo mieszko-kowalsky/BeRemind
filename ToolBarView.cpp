@@ -12,7 +12,9 @@ enum {
 	MSG_VIEW_WEEK   = 'vwwk',
 	MSG_VIEW_DAY    = 'vwdy',
 	MSG_OPEN_COLORS = 'opcl',
-	MSG_OPEN_SEARCH = 'opsr'
+	MSG_OPEN_SEARCH = 'opsr',
+	MSG_UNDO        = 'undo',
+	MSG_REDO        = 'redo'
 };
 
 ToolBarView::ToolBarView(const char* name)
@@ -82,6 +84,16 @@ void ToolBarView::DrawIcon(int idx, BRect r) {
 		SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
 		StrokeEllipse(BPoint(cx - 2, cy - 2), 5.0f, 5.0f);
 		StrokeLine(BPoint(cx + 2, cy + 2), BPoint(cx + 7, cy + 7));
+	} else if (idx == 9) {
+		// Cofnij (strzalka w lewo po luku)
+		SetHighColor(55, 125, 200);
+		StrokeArc(BPoint(cx + 1, cy + 2), 6.0f, 5.0f, 30.0f, 150.0f);
+		FillTriangle(BPoint(cx - 7, cy + 1), BPoint(cx - 2, cy - 3), BPoint(cx - 2, cy + 4));
+	} else if (idx == 10) {
+		// Ponow (strzalka w prawo po luku)
+		SetHighColor(55, 125, 200);
+		StrokeArc(BPoint(cx - 1, cy + 2), 6.0f, 5.0f, 0.0f, 150.0f);
+		FillTriangle(BPoint(cx + 7, cy + 1), BPoint(cx + 2, cy - 3), BPoint(cx + 2, cy + 4));
 	}
 	SetPenSize(1.0f);
 }
@@ -91,7 +103,7 @@ void ToolBarView::Draw(BRect updateRect) {
 	SetHighColor(tint_color(ui_color(B_PANEL_BACKGROUND_COLOR), B_DARKEN_2_TINT));
 	StrokeLine(BPoint(0, b.bottom), BPoint(b.right, b.bottom));
 
-	const char* tips[9] = {
+	const char* tips[11] = {
 		TR("Dodaj przypomnienie...", "Add reminder..."),
 		TR("Edytuj plik ~/.reminders", "Edit ~/.reminders file"),
 		TR("Pokaż alarmy na dziś", "Show today's alarms"),
@@ -100,10 +112,12 @@ void ToolBarView::Draw(BRect updateRect) {
 		TR("Widok: Tydzień", "View: Week"),
 		TR("Widok: Dzień", "View: Day"),
 		TR("Kolory kategorii...", "Category colors..."),
-		TR("Szukaj przypomnień...", "Search reminders...")
+		TR("Szukaj przypomnień...", "Search reminders..."),
+		TR("Cofnij zmianę", "Undo"),
+		TR("Ponów zmianę", "Redo")
 	};
 
-	for (int i = 0; i < 9; i++) {
+	for (int i = 0; i < 11; i++) {
 		float x = 8.0f + i * 32.0f + ((i >= 4) ? 14.0f : 0.0f) + ((i >= 7) ? 14.0f : 0.0f);
 		BRect btnRect(x, 3, x + 28, 30);
 		bool isSel = (i >= 4 && i <= 6 && (i - 4) == fActiveMode);
@@ -125,17 +139,17 @@ void ToolBarView::Draw(BRect updateRect) {
 	StrokeLine(BPoint(141, 6), BPoint(141, 27));
 	StrokeLine(BPoint(251, 6), BPoint(251, 27));
 
-	if (fHoverIndex >= 0 && fHoverIndex < 9) {
+	if (fHoverIndex >= 0 && fHoverIndex < 11) {
 		BFont f(be_plain_font); f.SetSize(f.Size() * 0.9f); SetFont(&f);
 		SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
-		DrawString(tips[fHoverIndex], BPoint(338.0f, 21.0f));
+		DrawString(tips[fHoverIndex], BPoint(404.0f, 21.0f));
 	}
 }
 
 void ToolBarView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage) {
 	int newHover = -1;
 	if (transit == B_INSIDE_VIEW || transit == B_ENTERED_VIEW) {
-		for (int i = 0; i < 9; i++) {
+		for (int i = 0; i < 11; i++) {
 			float x = 8.0f + i * 32.0f + ((i >= 4) ? 14.0f : 0.0f) + ((i >= 7) ? 14.0f : 0.0f);
 			if (BRect(x, 3, x + 28, 30).Contains(where)) { newHover = i; break; }
 		}
@@ -144,12 +158,12 @@ void ToolBarView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragM
 }
 
 void ToolBarView::MouseDown(BPoint where) {
-	uint32 msgs[9] = {
+	uint32 msgs[11] = {
 		MSG_OPEN_ADV, MSG_EDIT_FILE, MSG_TEST_NOTIFY, MSG_TODAY,
 		MSG_VIEW_MONTH, MSG_VIEW_WEEK, MSG_VIEW_DAY,
-		MSG_OPEN_COLORS, MSG_OPEN_SEARCH
+		MSG_OPEN_COLORS, MSG_OPEN_SEARCH, MSG_UNDO, MSG_REDO
 	};
-	for (int i = 0; i < 9; i++) {
+	for (int i = 0; i < 11; i++) {
 		float x = 8.0f + i * 32.0f + ((i >= 4) ? 14.0f : 0.0f) + ((i >= 7) ? 14.0f : 0.0f);
 		if (BRect(x, 3, x + 28, 30).Contains(where) && Window()) {
 			if (i == 2 && fAlarmCooldown) break;
