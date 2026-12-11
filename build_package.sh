@@ -18,13 +18,11 @@ cat << 'RDEF' > HaikuRemind.rdef
 resource app_signature "application/x-vnd.HaikuRemind";
 resource app_flags B_SINGLE_LAUNCH;
 resource app_version {
-	major  = 1,
-	middle = 4,
-	minor  = 0,
+	major = 1, middle = 4, minor = 2,
 	variety = B_APPV_FINAL,
 	internal = 0,
-	short_info = "HaikuRemind",
-	long_info = "Natywny interfejs graficzny dla programu Remind w systemie Haiku OS"
+	short_info = "1.4.2",
+	long_info = "HaikuRemind 1.4.2"
 };
 resource(101, "BEOS:ICON") #'VICN' import "penguin.hvif";
 RDEF
