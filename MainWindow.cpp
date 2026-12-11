@@ -298,6 +298,7 @@ BString MainWindow::GetRemindersFilePath() const {
 }
 
 void MainWindow::SetupNodeMonitor() {
+	stop_watching(BMessenger(this));
 	BString remFile = GetRemindersFilePath();
 	BEntry testEntry(remFile.String());
 	if (!testEntry.Exists()) {
@@ -323,8 +324,8 @@ void MainWindow::LoadRemindersForMonth() {
 	const char* engM[] = { "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec" };
 	BString cmd;
 	if (fShowMoon) {
-		cmd.SetToFormat("remind -s+5 -l - 1 %s %d 2>/dev/null << 'EOF'\n"
-			"INCLUDE %s\n"
+		cmd.SetToFormat("remind -s+6 -l - 1 %s %d 2>/dev/null << 'EOF'\n"
+			"INCLUDE %s\n\n"
 			"SET md0 moondate(0, '%04d-%02d-01')\nREM [md0] MSG __MOON__0|[moontime(0, md0)]\nREM [moondate(0, md0+1)] MSG __MOON__0|[moontime(0, moondate(0, md0+1))]\n"
 			"SET md1 moondate(1, '%04d-%02d-01')\nREM [md1] MSG __MOON__1|[moontime(1, md1)]\nREM [moondate(1, md1+1)] MSG __MOON__1|[moontime(1, moondate(1, md1+1))]\n"
 			"SET md2 moondate(2, '%04d-%02d-01')\nREM [md2] MSG __MOON__2|[moontime(2, md2)]\nREM [moondate(2, md2+1)] MSG __MOON__2|[moontime(2, moondate(2, md2+1))]\n"
@@ -332,37 +333,46 @@ void MainWindow::LoadRemindersForMonth() {
 			"EOF",
 			engM[m - 1], y, GetRemindersFilePath().String(), y, m, y, m, y, m, y, m);
 	} else {
-		cmd.SetToFormat("remind -s+5 -l \"%s\" 1 %s %d 2>/dev/null", GetRemindersFilePath().String(), engM[m - 1], y);
+		cmd.SetToFormat("remind -s+6 -l \"%s\" 1 %s %d 2>/dev/null", GetRemindersFilePath().String(), engM[m - 1], y);
 	}
-	FILE* pipe = popen(cmd.String(), "r"); if (!pipe) return;
-	char line[1024];
-	BString curFileInfo; int curLineNo = -1;
-	while (fgets(line, sizeof(line), pipe)) {
-		if (strncmp(line, "# fileinfo ", 11) == 0) {
-			int lno = -1; char fpath[1024] = "";
-			if (sscanf(line + 11, "%d %[^\n]", &lno, fpath) == 2) {
-				curLineNo = lno; curFileInfo = fpath; curFileInfo.Trim();
-			}
-			continue;
-		}
-		int ry, rm, rd;
-		if (sscanf(line, "%d/%d/%d", &ry, &rm, &rd) == 3 && ry == y && rm == m) {
-			if (strstr(line, "__MOON__") != NULL) {
-				char* pipePos = strchr(line, '|');
-				if (pipePos && pipePos > line) {
-					int ph = atoi(pipePos - 1);
-					char tStr[64] = "";
-					sscanf(pipePos + 1, "%63s", tStr);
-					MoonPhaseInfo mi = { ph, BString(tStr) };
-					fMoonPhases[rd] = mi;
+
+	FILE* pipe = popen(cmd.String(), "r");
+	if (pipe) {
+		char line[1024];
+		BString curFileInfo;
+		int curLineNo = -1;
+		while (fgets(line, sizeof(line), pipe)) {
+			if (strncmp(line, "# fileinfo ", 11) == 0) {
+				int lno = -1; char fpath[1024] = "";
+				if (sscanf(line + 11, "%d %[^\n]", &lno, fpath) == 2) {
+					curLineNo = lno; curFileInfo = fpath; curFileInfo.Trim();
 				}
-			} else {
-				char c2[64], c3[64], c4[64], c5[64], rest[1024];
-				if (sscanf(line, "%d/%d/%d %63s %63s %63s %63s %[^\n]", &ry, &rm, &rd, c2, c3, c4, c5, rest) == 8) {
-					BString evText(rest), matchedF(curFileInfo);
+				continue;
+			}
+			int ry = 0, rm = 0, rd = 0;
+			if (sscanf(line, "%d/%d/%d", &ry, &rm, &rd) == 3 && ry == y && rm == m && rd >= 1 && rd <= 31) {
+				const char* p = line;
+				int cols = 0;
+				while (*p && cols < 5) {
+					while (*p == ' ' || *p == '\t') p++;
+					while (*p && *p != ' ' && *p != '\t' && *p != '\n' && *p != '\r') p++;
+					cols++;
+				}
+				while (*p == ' ' || *p == '\t') p++;
+				BString evText(p);
+				evText.RemoveAll("\r"); evText.RemoveAll("\n"); evText.Trim();
+				if (evText.StartsWith("__MOON__")) {
+					int ph = evText.ByteAt(8) - '0';
+					BString tStr;
+					int bar = evText.FindFirst('|');
+					if (bar >= 0) evText.CopyInto(tStr, bar + 1, evText.Length() - bar - 1);
+					MoonPhaseInfo mpi = { ph, tStr };
+					fMoonPhases[rd] = mpi;
+				} else if (evText.Length() > 0) {
+					BString matchedF(curFileInfo);
 					int matchedL = curLineNo;
 					if (matchedF.Length() == 0 || matchedF == "-") {
-						BString cleanTxt(rest), dummyLine;
+						BString cleanTxt(evText), dummyLine;
 						int sp = cleanTxt.FindFirst(' ');
 						if (sp > 0 && cleanTxt.FindFirst(':') > 0 && cleanTxt.FindFirst(':') < sp) cleanTxt.Remove(0, sp + 1);
 						FindReminderInTree(GetRemindersFilePath(), cleanTxt, y, m, rd, matchedF, dummyLine);
@@ -372,8 +382,8 @@ void MainWindow::LoadRemindersForMonth() {
 				}
 			}
 		}
+		pclose(pipe);
 	}
-	pclose(pipe);
 	fCalendarView->SetDayEvents(fDayEvents);
 	fCalendarView->SetMoonPhases(fMoonPhases);
 	UpdateIfNeeded();
@@ -526,6 +536,7 @@ void MainWindow::MessageReceived(BMessage* message) {
 				CacheAllFilesState();
 				RebuildMenuBar();
 			}
+			UpdateIfNeeded();
 			LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
 		}
 		case MSG_UNDO: PerformUndo(); break;
@@ -546,7 +557,7 @@ void MainWindow::MessageReceived(BMessage* message) {
 		case MSG_TOGGLE_SUN: { bool sun = !fCalendarView->IsSundayFirst(); fCalendarView->SetSundayFirst(sun); fSundayFirstItem->SetMarked(sun); break; }
 		case MSG_TOGGLE_MOON: { fShowMoon = !fShowMoon; fShowMoonItem->SetMarked(fShowMoon); LoadRemindersForMonth(); break; }
 		case MSG_OPEN_COLORS: (new CategoryColorsWindow(this, GetRemindersFilePath()))->Show(); break;
-		case MSG_COLORS_UPDATED: LoadRemindersForMonth(); SaveSettings(); break;
+		case MSG_COLORS_UPDATED: RefreshCategoryColorsOnly(); break;
 		case MSG_TOGGLE_TRAY: {
 			BDeskbar db;
 			if (db.HasItem("HaikuRemindTray")) {
@@ -697,4 +708,14 @@ void MainWindow::PerformRedo() {
 	RebuildMenuBar();
 	LoadRemindersForMonth();
 	UpdateBottomBoxes();
+}
+
+void MainWindow::RefreshCategoryColorsOnly() {
+	for (std::map<int, std::vector<CalendarEvent> >::iterator it = fDayEvents.begin(); it != fDayEvents.end(); ++it) {
+		for (size_t i = 0; i < it->second.size(); i++) {
+			if (it->second[i].filePath.Length() > 0)
+				it->second[i].color = GetCategoryColorForFile(it->second[i].filePath);
+		}
+	}
+	fCalendarView->SetDayEvents(fDayEvents);
 }

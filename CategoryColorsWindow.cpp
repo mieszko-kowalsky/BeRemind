@@ -111,6 +111,7 @@ void CategoryColorsWindow::MessageReceived(BMessage* message) {
 			}
 			break;
 		case 'clse':
+			if (fTarget) fTarget->PostMessage(MSG_COLORS_UPDATED);
 			Hide(); Sync(); PostMessage(B_QUIT_REQUESTED);
 			break;
 		default:

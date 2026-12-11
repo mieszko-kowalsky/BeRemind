@@ -36,6 +36,7 @@ public:
 private:
 	void RebuildMenuBar();
 	void LoadRemindersForMonth();
+	void RefreshCategoryColorsOnly();
 	void UpdateBottomBoxes();
 	void SyncDateControls();
 	void DeleteLastReminderForSelectedDay();

@@ -3,7 +3,7 @@ set -e
 
 APP_NAME="HaikuRemind"
 PKG_NAME="haikuremind"
-VERSION="1.4.0-1"
+VERSION="1.4.1-1"
 ARCH=$(uname -m)
 BUILD_DIR="pkg_build"
 OUTPUT_HPKG="${PKG_NAME}-${VERSION}-${ARCH}.hpkg"
