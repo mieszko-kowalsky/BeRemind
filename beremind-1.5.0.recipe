@@ -1,11 +1,11 @@
 SUMMARY="Native Haiku OS calendar & reminder front-end for Remind"
 DESCRIPTION="BeRemind is a native C++ Haiku API front-end for the Remind calendar and alarm engine, featuring Month/Week/Day views, custom category colors, recurring rule editor, search, Undo/Redo, and Deskbar integration."
-HOMEPAGE="git@github.com:mieszko-kowalsky/BeRemind"
+HOMEPAGE="https://github.com/mieszko-kowalsky/BeRemind"
 COPYRIGHT="2026 Haiku OS Community"
 LICENSE="MIT"
 REVISION="1"
-SOURCE_URI="git@github.com:mieszko-kowalsky/BeRemind/archive/refs/tags/v1.5.0.tar.gz"
-CHECKSUM_SHA256="0000000000000000000000000000000000000000000000000000000000000000"
+SOURCE_URI="https://github.com/mieszko-kowalsky/BeRemind/archive/refs/tags/v1.5.0.tar.gz"
+CHECKSUM_SHA256="37be6ddf3b5f7b7def6bf4fee5a759aaf4889495719130efe6c8a5ad3457198b"
 SOURCE_DIR="BeRemind-1.5.0"
 
 ARCHITECTURES="all"
@@ -31,13 +31,12 @@ BUILD_PREREQUIRES="
 	makefile_engine
 	cmd:g++
 	cmd:make
-	cmd:rc
-	cmd:xres
 	"
 
 BUILD()
 {
-	make OBJ_DIR=objects
+	export BE_DEVELOP_DIR=/boot/system/develop
+	make BUILDHOME=/boot/system/develop OBJ_DIR=objects
 	rc -o BeRemind.rsrc BeRemind.rdef
 	xres -o objects/BeRemind BeRemind.rsrc
 	mimeset -f objects/BeRemind
