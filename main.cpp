@@ -1,16 +1,16 @@
 #include <Application.h>
 #include "MainWindow.h"
 
-class HaikuRemindApp : public BApplication {
+class BeRemindApp : public BApplication {
 public:
-	HaikuRemindApp() : BApplication("application/x-vnd.HaikuRemind") {
+	BeRemindApp() : BApplication("application/x-vnd.BeRemind") {
 		MainWindow* window = new MainWindow();
 		window->Show();
 	}
 };
 
 int main() {
-	HaikuRemindApp app;
+	BeRemindApp app;
 	app.Run();
 	return 0;
 }

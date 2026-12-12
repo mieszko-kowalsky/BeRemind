@@ -1,9 +1,9 @@
 #!/bin/sh
 set -e
 
-APP_NAME="HaikuRemind"
-PKG_NAME="haikuremind"
-VERSION="1.4.2-1"
+APP_NAME="BeRemind"
+PKG_NAME="beremind"
+VERSION="1.5.0-1"
 ARCH=$(uname -m)
 BUILD_DIR="pkg_build"
 OUTPUT_HPKG="${PKG_NAME}-${VERSION}-${ARCH}.hpkg"
@@ -14,21 +14,21 @@ if [ ! -f "penguin.hvif" ]; then
 	exit 1
 fi
 
-cat << 'RDEF' > HaikuRemind.rdef
-resource app_signature "application/x-vnd.HaikuRemind";
+cat << 'RDEF' > BeRemind.rdef
+resource app_signature "application/x-vnd.BeRemind";
 resource app_flags B_SINGLE_LAUNCH;
 resource app_version {
-	major = 1, middle = 4, minor = 2,
+	major = 1, middle = 5, minor = 0,
 	variety = B_APPV_FINAL,
 	internal = 0,
-	short_info = "1.4.2",
-	long_info = "HaikuRemind 1.4.2"
+	short_info = "1.5.0",
+	long_info = "BeRemind 1.5.0"
 };
 resource(101, "BEOS:ICON") #'VICN' import "penguin.hvif";
 RDEF
 
 echo "==> 2. Kompilacja aplikacji ${APP_NAME}..."
-rc -o HaikuRemind.rsrc HaikuRemind.rdef
+rc -o BeRemind.rsrc BeRemind.rdef
 make -j$(nproc)
 
 BIN_PATH=$(ls objects.*/${APP_NAME} | head -n 1)
@@ -37,7 +37,7 @@ if [ ! -f "$BIN_PATH" ]; then
 	exit 1
 fi
 
-xres -o "$BIN_PATH" HaikuRemind.rsrc
+xres -o "$BIN_PATH" BeRemind.rsrc
 mimeset -f "$BIN_PATH"
 
 echo "==> 3. Przygotowanie struktury pakietu .hpkg..."
@@ -45,14 +45,14 @@ rm -rf "$BUILD_DIR"
 mkdir -p "${BUILD_DIR}/apps/${APP_NAME}"
 mkdir -p "${BUILD_DIR}/data/deskbar/menu/Applications"
 mkdir -p "${BUILD_DIR}/bin"
-cp haikuremind-notify "${BUILD_DIR}/bin/haikuremind-notify"
-chmod 755 "${BUILD_DIR}/bin/haikuremind-notify"
+cp beremind-notify "${BUILD_DIR}/bin/beremind-notify"
+chmod 755 "${BUILD_DIR}/bin/beremind-notify"
 cp sort-rem "${BUILD_DIR}/bin/sort-rem"
 chmod 755 "${BUILD_DIR}/bin/sort-rem"
 
 cp "$BIN_PATH" "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}"
 chmod 755 "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}"
-xres -o "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}" HaikuRemind.rsrc
+xres -o "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}" BeRemind.rsrc
 mimeset -f "${BUILD_DIR}/apps/${APP_NAME}/${APP_NAME}"
 
 ln -s "../../../../apps/${APP_NAME}/${APP_NAME}" "${BUILD_DIR}/data/deskbar/menu/Applications/${APP_NAME}"
@@ -62,7 +62,7 @@ name			${PKG_NAME}
 version			${VERSION}
 architecture	${ARCH}
 summary			"Natywny interfejs graficzny dla programu Remind w systemie Haiku OS"
-description		"HaikuRemind to natywny klient C++/Haiku API dla programu Remind, oferujacy widok miesiaca, tygodnia i dnia, fazy ksiezyca, pelny edytor regul oraz powiadomienia systemowe."
+description		"BeRemind to natywny klient C++/Haiku API dla programu Remind, oferujacy widok miesiaca, tygodnia i dnia, fazy ksiezyca, pelny edytor regul oraz powiadomienia systemowe."
 packager		"Haiku User <user@haiku-os.org>"
 vendor			"Haiku OS Community"
 licenses {
@@ -74,7 +74,7 @@ copyrights {
 provides {
 	${PKG_NAME} = ${VERSION}
 	app:${APP_NAME} = ${VERSION}
-	cmd:haikuremind_notify = ${VERSION}
+	cmd:beremind_notify = ${VERSION}
 	cmd:sort_rem = ${VERSION}
 }
 requires {

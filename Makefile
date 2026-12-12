@@ -1,6 +1,6 @@
-NAME = HaikuRemind
+NAME = BeRemind
 TYPE = APP
-APP_MIME_SIG = application/x-vnd.HaikuRemind
+APP_MIME_SIG = application/x-vnd.BeRemind
 SRCS = main.cpp MainWindow.cpp CalendarView.cpp AddReminderWindow.cpp ToolBarView.cpp Lang.cpp CategoryColorsWindow.cpp SearchWindow.cpp TrayReplicant.cpp
 LIBS = be tracker stdc++
 SYSTEM_INCLUDE_PATHS = /boot/system/develop/headers/private/interface
@@ -8,5 +8,5 @@ OPTIMIZE = FULL
 WARNINGS = ALL
 
 include $(BUILDHOME)/etc/makefile-engine
-RDEFS = HaikuRemind.rdef
+RDEFS = BeRemind.rdef
 LINKER_FLAGS = -rdynamic

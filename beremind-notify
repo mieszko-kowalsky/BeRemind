@@ -1,7 +1,7 @@
 #!/bin/sh
 
 REM_FILE="$HOME/.reminders"
-APP_BIN="/boot/system/apps/HaikuRemind/HaikuRemind"
+APP_BIN="/boot/system/apps/BeRemind/BeRemind"
 MODE="$1"
 
 [ ! -f "$REM_FILE" ] && exit 0
@@ -27,9 +27,9 @@ remind -s "$REM_FILE" 2>/dev/null | while IFS= read -r line; do
 
 	if [ "$SHOULD_SEND" -eq 1 ]; then
 		if [ -f "$APP_BIN" ]; then
-			notify --type information --app "HaikuRemind" --icon "$APP_BIN" --title "Przypomnienie" "$MSG_TEXT"
+			notify --type information --app "BeRemind" --icon "$APP_BIN" --title "Przypomnienie" "$MSG_TEXT"
 		else
-			notify --type information --app "HaikuRemind" --title "Przypomnienie" "$MSG_TEXT"
+			notify --type information --app "BeRemind" --title "Przypomnienie" "$MSG_TEXT"
 		fi
 	fi
 done

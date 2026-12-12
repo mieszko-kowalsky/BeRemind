@@ -1,6 +1,6 @@
-# HaikuRemind
+# BeRemind
 
-**HaikuRemind** is a native C++ / Haiku API graphical user interface for [Remind](https://skoll.ca), designed as a modern, lightweight replacement for `TkRemind` on **Haiku OS**.
+**BeRemind** is a native C++ / Haiku API graphical user interface for [Remind](https://skoll.ca), designed as a modern, lightweight replacement for `TkRemind` on **Haiku OS**.
 
 ## Features
 
@@ -25,7 +25,7 @@
 | `Alt + W` | Toggle Sunday as the first day of the week |
 | `Alt + M` | Toggle moon phase display |
 | `Alt + A` | Show today's scheduled alarms |
-| `Alt + Q` | Quit HaikuRemind |
+| `Alt + Q` | Quit BeRemind |
 
 ## Building from Source
 
@@ -36,7 +36,7 @@
 ### Compile & Package
 ```sh
 ./build_package.sh
-pkgman install ./haikuremind-1.0.0-1-x86_64.hpkg
+pkgman install ./beremind-1.0.0-1-x86_64.hpkg
 ```
 
 ## License
@@ -45,10 +45,10 @@ MIT License. Remind engine is created and maintained by Dianne Skoll.
 
 ## Background Notifications (`UserBootscript` or `cronie`)
 
-The package installs `haikuremind-notify` into `/boot/system/bin/haikuremind-notify` for background desktop alerts without keeping the GUI window open:
+The package installs `beremind-notify` into `/boot/system/bin/beremind-notify` for background desktop alerts without keeping the GUI window open:
 
-* `haikuremind-notify` — checks reminders scheduled for the current minute (`AT HH:MM`) and triggers a native `BNotification` if due.
-* `haikuremind-notify --today` — displays all reminders scheduled for today.
+* `beremind-notify` — checks reminders scheduled for the current minute (`AT HH:MM`) and triggers a native `BNotification` if due.
+* `beremind-notify --today` — displays all reminders scheduled for today.
 
 ### Option 1: Built-in `UserBootscript` (recommended, zero dependencies)
 Haiku does not include `cron` by default. Add the following loop to `/boot/home/config/settings/boot/UserBootscript` to show today's reminders at login and check timed alarms every minute:
@@ -56,10 +56,10 @@ Haiku does not include `cron` by default. Add the following loop to `/boot/home/
 ```sh
 (
 	sleep 5
-	/boot/system/bin/haikuremind-notify --today
+	/boot/system/bin/beremind-notify --today
 	while true; do
 		sleep 60
-		/boot/system/bin/haikuremind-notify
+		/boot/system/bin/beremind-notify
 	done
 ) &
 ```
@@ -68,6 +68,6 @@ Haiku does not include `cron` by default. Add the following loop to `/boot/home/
 If you prefer traditional `crontab`, install `cronie` from HaikuPorts (`pkgman install cronie`) and add:
 
 ```cron
-* * * * * /boot/system/bin/haikuremind-notify
-0 8 * * * /boot/system/bin/haikuremind-notify --today
+* * * * * /boot/system/bin/beremind-notify
+0 8 * * * /boot/system/bin/beremind-notify --today
 ```

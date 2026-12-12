@@ -13,7 +13,7 @@ enum {
 };
 
 TrayReplicant::TrayReplicant(BRect frame, int32 resizingMode)
-	: BView(frame, "HaikuRemindTray", resizingMode, B_WILL_DRAW)
+	: BView(frame, "BeRemindTray", resizingMode, B_WILL_DRAW)
 {
 }
 
@@ -33,7 +33,7 @@ BArchivable* TrayReplicant::Instantiate(BMessage* archive) {
 status_t TrayReplicant::Archive(BMessage* archive, bool deep) const {
 	status_t err = BView::Archive(archive, deep);
 	if (err == B_OK)
-		err = archive->AddString("add_on", "application/x-vnd.HaikuRemind");
+		err = archive->AddString("add_on", "application/x-vnd.BeRemind");
 	return err;
 }
 
@@ -64,12 +64,12 @@ void TrayReplicant::MouseDown(BPoint where) {
 		Window()->CurrentMessage()->FindInt32("buttons", (int32*)&buttons);
 
 	if (buttons & B_PRIMARY_MOUSE_BUTTON) {
-		be_roster->Launch("application/x-vnd.HaikuRemind");
+		be_roster->Launch("application/x-vnd.BeRemind");
 		return;
 	}
 
 	BPopUpMenu* menu = new BPopUpMenu("tray_menu", false, false);
-	menu->AddItem(new BMenuItem("Otwórz HaikuRemind", new BMessage(MSG_TRAY_OPEN)));
+	menu->AddItem(new BMenuItem("Otwórz BeRemind", new BMessage(MSG_TRAY_OPEN)));
 	menu->AddItem(new BMenuItem("Pokaż alarmy na dziś", new BMessage(MSG_TRAY_TODAY)));
 	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem("Usuń ikonę z zasobnika", new BMessage(MSG_TRAY_QUIT)));
@@ -80,14 +80,14 @@ void TrayReplicant::MouseDown(BPoint where) {
 void TrayReplicant::MessageReceived(BMessage* message) {
 	switch (message->what) {
 		case MSG_TRAY_OPEN:
-			be_roster->Launch("application/x-vnd.HaikuRemind");
+			be_roster->Launch("application/x-vnd.BeRemind");
 			break;
 		case MSG_TRAY_TODAY:
-			system("/boot/system/bin/haikuremind-notify --today &");
+			system("/boot/system/bin/beremind-notify --today &");
 			break;
 		case MSG_TRAY_QUIT: {
 			BDeskbar db;
-			db.RemoveItem("HaikuRemindTray");
+			db.RemoveItem("BeRemindTray");
 			break;
 		}
 		default:

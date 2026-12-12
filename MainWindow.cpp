@@ -135,7 +135,7 @@ BBitmap* MainWindow::MakeAppIcon() const {
 }
 
 MainWindow::MainWindow()
-	: BWindow(BRect(60, 40, 1860, 980), "HaikuRemind", B_TITLED_WINDOW,
+	: BWindow(BRect(60, 40, 1860, 980), "BeRemind", B_TITLED_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS), fAlarmRunner(NULL), fAlarmCooldownUntil(0), fShowMoon(true), fIgnoreMonitorUntil(0)
 {
 	SetSizeLimits(1450, 4096, 750, 4096);
@@ -222,7 +222,7 @@ void MainWindow::RebuildMenuBar() {
 	BMenu* fileMenu = new BMenu(TR("Plik", "File"));
 	fileMenu->AddItem(new IconMenuItem(TR("Nowe przypomnieńie...", "New reminder..."), new BMessage(MSG_OPEN_ADV), MakeSmallIcon(0), 'N'));
 	fileMenu->AddSeparatorItem();
-	fileMenu->AddItem(new IconMenuItem(TR("O HaikuRemind...", "About HaikuRemind..."), new BMessage(MSG_ABOUT), MakeSmallIcon(2)));
+	fileMenu->AddItem(new IconMenuItem(TR("O BeRemind...", "About BeRemind..."), new BMessage(MSG_ABOUT), MakeSmallIcon(2)));
 	fileMenu->AddSeparatorItem();
 	fileMenu->AddItem(new IconMenuItem(TR("Zakończ", "Quit"), new BMessage(B_QUIT_REQUESTED), MakeSmallIcon(7), 'Q'));
 	fMenuBar->AddItem(fileMenu);
@@ -270,7 +270,7 @@ void MainWindow::RebuildMenuBar() {
 	BDeskbar db;
 	BMenuItem* trayItem = new IconMenuItem(TR("Ikona w zasobniku Deskbar", "Deskbar tray icon"), new BMessage(MSG_TOGGLE_TRAY), MakeSmallIcon(2));
 	viewMenu->AddItem(trayItem);
-	trayItem->SetMarked(db.HasItem("HaikuRemindTray"));
+	trayItem->SetMarked(db.HasItem("BeRemindTray"));
 	fMenuBar->AddItem(viewMenu);
 
 	BMenu* langMenu = new BMenu(TR("Język / Language", "Language / Język"));
@@ -287,7 +287,7 @@ void MainWindow::SyncDateControls() {
 	if (m >= 1 && m <= 12) {
 		fMonthMenu->ItemAt(m - 1)->SetMarked(true);
 		BString hdr; hdr.SetToFormat("%s %d", MonthName(m), y); fHeaderLabel->SetText(hdr.String());
-		BString winTitle; winTitle.SetToFormat("HaikuRemind - %s %d", MonthName(m), y); SetTitle(winTitle.String());
+		BString winTitle; winTitle.SetToFormat("BeRemind - %s %d", MonthName(m), y); SetTitle(winTitle.String());
 	}
 	BString yStr; yStr.SetToFormat("%d", y); fYearControl->SetText(yStr.String());
 }
@@ -304,7 +304,7 @@ void MainWindow::SetupNodeMonitor() {
 	if (!testEntry.Exists()) {
 		FILE* initFile = fopen(remFile.String(), "w");
 		if (initFile) {
-			fputs("# Plik konfiguracji przypomnień HaikuRemind (~/.reminders)\n# Przyklad: REM Dec 25 MSG Boze Narodzenie\n\n", initFile);
+			fputs("# Plik konfiguracji przypomnień BeRemind (~/.reminders)\n# Przyklad: REM Dec 25 MSG Boze Narodzenie\n\n", initFile);
 			fclose(initFile);
 		}
 	}
@@ -460,7 +460,7 @@ void MainWindow::CheckTimedAlarms(bool forceShowToday) {
 					if (!forceShowToday) fTriggeredAlarms.insert(key);
 					BBitmap* icon = MakeAppIcon();
 					BNotification note(B_INFORMATION_NOTIFICATION);
-					note.SetGroup("HaikuRemind"); note.SetMessageID(key);
+					note.SetGroup("BeRemind"); note.SetMessageID(key);
 					note.SetTitle(TR("Przypomnienie", "Reminder"));
 					note.SetContent(rest); note.SetIcon(icon); note.Send();
 					delete icon; shownCount++;
@@ -472,7 +472,7 @@ void MainWindow::CheckTimedAlarms(bool forceShowToday) {
 	if (forceShowToday && shownCount == 0) {
 		BBitmap* icon = MakeAppIcon();
 		BNotification note(B_INFORMATION_NOTIFICATION);
-		note.SetGroup("HaikuRemind"); note.SetTitle("HaikuRemind");
+		note.SetGroup("BeRemind"); note.SetTitle("BeRemind");
 		note.SetContent(TR("Brak zaplanowanych przypomnień na dzisiaj.", "No reminders scheduled for today."));
 		note.SetIcon(icon); note.Send(); delete icon;
 	}
@@ -560,8 +560,8 @@ void MainWindow::MessageReceived(BMessage* message) {
 		case MSG_COLORS_UPDATED: RefreshCategoryColorsOnly(); break;
 		case MSG_TOGGLE_TRAY: {
 			BDeskbar db;
-			if (db.HasItem("HaikuRemindTray")) {
-				db.RemoveItem("HaikuRemindTray");
+			if (db.HasItem("BeRemindTray")) {
+				db.RemoveItem("BeRemindTray");
 			} else {
 				app_info info;
 				if (be_app->GetAppInfo(&info) == B_OK)
@@ -586,7 +586,7 @@ void MainWindow::MessageReceived(BMessage* message) {
 			break;
 		}
 		case MSG_ABOUT: {
-			BAboutWindow* about = new BAboutWindow("HaikuRemind", "application/x-vnd.HaikuRemind");
+			BAboutWindow* about = new BAboutWindow("BeRemind", "application/x-vnd.BeRemind");
 			about->AddDescription(TR(
 				"Natywny interfejs graficzny (C++ / Haiku API) dla silnika kalendarza i przypomnień Remind.",
 				"Native graphical interface (C++ / Haiku API) for the Remind calendar and alarm engine."));
@@ -604,8 +604,15 @@ void MainWindow::MessageReceived(BMessage* message) {
 void MainWindow::LoadSettings() {
 	BPath path;
 	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK) return;
-	path.Append("HaikuRemind");
+	path.Append("BeRemind");
 	BFile file(path.Path(), B_READ_ONLY);
+	if (file.InitCheck() != B_OK) {
+		BPath oldPath;
+		if (find_directory(B_USER_SETTINGS_DIRECTORY, &oldPath) == B_OK) {
+			oldPath.Append("HaikuRemind");
+			file.SetTo(oldPath.Path(), B_READ_ONLY);
+		}
+	}
 	BMessage msg;
 	if (file.InitCheck() != B_OK || msg.Unflatten(&file) != B_OK) return;
 
@@ -636,7 +643,7 @@ void MainWindow::LoadSettings() {
 void MainWindow::SaveSettings() {
 	BPath path;
 	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK) return;
-	path.Append("HaikuRemind");
+	path.Append("BeRemind");
 	BMessage msg('stng');
 	msg.AddInt32("lang", (int32)gLang);
 	msg.AddInt32("view_mode", (int32)fCalendarView->ViewMode());
