@@ -50,11 +50,11 @@ def process_file(path):
     with open(path, "w", encoding="utf-8") as f:
         f.writelines(comments)
         f.writelines(entries)
-    print(f"Posortowano: {path} ({len(entries)} wpisów)")
+    print(f"Sorted: {path} ({len(entries)} entries)")
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Użycie: sort-rem <plik1.rem> [plik2.rem ...]")
+        print("Usage: sort-rem <file1.rem> [file2.rem ...]")
         sys.exit(1)
     for filepath in sys.argv[1:]:
         process_file(filepath)

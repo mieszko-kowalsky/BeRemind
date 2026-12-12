@@ -1,5 +1,6 @@
 #include <Window.h>
 #include "TrayReplicant.h"
+#include "Lang.h"
 #include <PopUpMenu.h>
 #include <MenuItem.h>
 #include <Roster.h>
@@ -69,10 +70,10 @@ void TrayReplicant::MouseDown(BPoint where) {
 	}
 
 	BPopUpMenu* menu = new BPopUpMenu("tray_menu", false, false);
-	menu->AddItem(new BMenuItem("Otwórz BeRemind", new BMessage(MSG_TRAY_OPEN)));
-	menu->AddItem(new BMenuItem("Pokaż alarmy na dziś", new BMessage(MSG_TRAY_TODAY)));
+	menu->AddItem(new BMenuItem(TR("Otwórz BeRemind", "Open BeRemind"), new BMessage(MSG_TRAY_OPEN)));
+	menu->AddItem(new BMenuItem(TR("Pokaż alarmy na dziś", "Show today's alarms"), new BMessage(MSG_TRAY_TODAY)));
 	menu->AddSeparatorItem();
-	menu->AddItem(new BMenuItem("Usuń ikonę z zasobnika", new BMessage(MSG_TRAY_QUIT)));
+	menu->AddItem(new BMenuItem(TR("Usuń ikonę z zasobnika", "Remove tray icon"), new BMessage(MSG_TRAY_QUIT)));
 	menu->SetTargetForItems(this);
 	menu->Go(ConvertToScreen(where), true, true, true);
 }

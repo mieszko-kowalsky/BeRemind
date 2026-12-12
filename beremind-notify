@@ -27,9 +27,9 @@ remind -s "$REM_FILE" 2>/dev/null | while IFS= read -r line; do
 
 	if [ "$SHOULD_SEND" -eq 1 ]; then
 		if [ -f "$APP_BIN" ]; then
-			notify --type information --app "BeRemind" --icon "$APP_BIN" --title "Przypomnienie" "$MSG_TEXT"
+			notify --type information --app "BeRemind" --icon "$APP_BIN" --title "Reminder" "$MSG_TEXT"
 		else
-			notify --type information --app "BeRemind" --title "Przypomnienie" "$MSG_TEXT"
+			notify --type information --app "BeRemind" --title "Reminder" "$MSG_TEXT"
 		fi
 	fi
 done

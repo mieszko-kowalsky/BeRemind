@@ -32,7 +32,7 @@ static BTextControl* MakeCompactNumField(const char* name, const char* defVal, f
 
 AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int day,
 	const BString& remFile, const BString& editDesc, int initialHour, const BString& knownFile, int knownLine)
-	: BWindow(BRect(90, 35, 850, 770), "Przypomnienie", B_TITLED_WINDOW_LOOK,
+	: BWindow(BRect(90, 35, 850, 770), "Reminder", B_TITLED_WINDOW_LOOK,
 		B_NORMAL_WINDOW_FEEL, B_NOT_RESIZABLE | B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
 	fTarget(target), fYear(year), fMonth(month), fDay(day), fOrigYear(year), fOrigMonth(month), fOrigDay(day), fKnownLine(knownLine),
 	fRemFile(remFile), fMatchedFile(knownFile), fIsEditMode(editDesc.Length() > 0), fBaseYear(year - 5), fEveryDay(false), fEveryMonth(false), fEveryYear(false)
@@ -57,7 +57,7 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 	fModeExactRadio->SetExplicitMinSize(BSize(20, 24)); fModeExactRadio->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_CENTER));
 	fModeExactRadio->SetValue(B_CONTROL_ON);
 
-	fDayMenu = new BPopUpMenu("Dzień");
+	fDayMenu = new BPopUpMenu("Day");
 	fDayMenu->AddItem(new BMenuItem(TR("każdy dzień", "every day"), new BMessage(MSG_DATE_PART)));
 	for (int d = 1; d <= 31; d++) {
 		char dbuf[8]; snprintf(dbuf, sizeof(dbuf), "%02d", d);
@@ -67,7 +67,7 @@ AddReminderWindow::AddReminderWindow(BWindow* target, int year, int month, int d
 	BMenuField* dayField = new BMenuField("day_f", "", fDayMenu);
 	dayField->SetDivider(0.0f); dayField->SetExplicitMinSize(BSize(62, B_SIZE_UNSET)); dayField->SetExplicitMaxSize(BSize(86, B_SIZE_UNSET));
 
-	fMonthMenu = new BPopUpMenu("Miesiąc");
+	fMonthMenu = new BPopUpMenu("Month");
 	fMonthMenu->AddItem(new BMenuItem(TR("każdy miesiąc", "every month"), new BMessage(MSG_DATE_PART)));
 	for (int m = 1; m <= 12; m++) fMonthMenu->AddItem(new BMenuItem(MonthName(m), new BMessage(MSG_DATE_PART)));
 	fMonthMenu->ItemAt(fMonth)->SetMarked(true);
@@ -616,7 +616,7 @@ BString AddReminderWindow::BuildRuleString() const {
 	int typeIdx = fTypeMenu->IndexOf(fTypeMenu->FindMarked());
 	const char* rtyp = (typeIdx == 1) ? "FMT" : "MSG";
 	const char* sum = fSummaryControl->Text();
-	part.SetToFormat("%s %s", rtyp, (sum && strlen(sum) > 0) ? sum : "<tytuł>");
+	part.SetToFormat("%s %s", rtyp, (sum && strlen(sum) > 0) ? sum : "<summary>");
 	rule += part;
 	return rule;
 }
@@ -651,7 +651,7 @@ void AddReminderWindow::UpdatePreview() {
 void AddReminderWindow::SaveReminder() {
 	const char* sum = fSummaryControl->Text();
 	if (!sum || strlen(sum) == 0) {
-		(new BAlert("Uwaga", TR("Wpisz tytuł przypomnienia (Summary).", "Please enter reminder summary."), "OK"))->Go();
+		(new BAlert(TR("Uwaga", "Notice"), TR("Wpisz tytuł przypomnienia (Summary).", "Please enter reminder summary."), "OK"))->Go();
 		return;
 	}
 	BString newRule = BuildRuleString(); newRule += "\n";

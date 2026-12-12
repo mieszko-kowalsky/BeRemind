@@ -164,7 +164,7 @@ MainWindow::MainWindow()
 	BGroupView* navGroup = new BGroupView(B_HORIZONTAL, 2);
 	BLayoutBuilder::Group<>(navGroup).SetInsets(0).Add(prevBtn).Add(fTodayBtn).Add(nextBtn);
 
-	fMonthMenu = new BPopUpMenu("Miesiąc"); fMonthMenu->SetFont(&barFont);
+	fMonthMenu = new BPopUpMenu("Month"); fMonthMenu->SetFont(&barFont);
 	for (int i = 0; i < 12; i++) {
 		BMessage* msg = new BMessage(MSG_MONTH_CHOSEN); msg->AddInt32("month", i + 1);
 		fMonthMenu->AddItem(new BMenuItem(MonthName(i + 1), msg));
@@ -304,7 +304,7 @@ void MainWindow::SetupNodeMonitor() {
 	if (!testEntry.Exists()) {
 		FILE* initFile = fopen(remFile.String(), "w");
 		if (initFile) {
-			fputs("# Plik konfiguracji przypomnień BeRemind (~/.reminders)\n# Przyklad: REM Dec 25 MSG Boze Narodzenie\n\n", initFile);
+			fputs("# BeRemind reminders configuration file (~/.reminders)\n# Example: REM Dec 25 MSG Christmas Day\n\n", initFile);
 			fclose(initFile);
 		}
 	}
@@ -588,7 +588,7 @@ void MainWindow::MessageReceived(BMessage* message) {
 		case MSG_ABOUT: {
 			BAboutWindow* about = new BAboutWindow("BeRemind", "application/x-vnd.BeRemind");
 			about->AddDescription(TR(
-				"Natywny interfejs graficzny (C++ / Haiku API) dla silnika kalendarza i przypomnień Remind.",
+				TR("Natywny interfejs graficzny (C++ / Haiku API) dla silnika kalendarza i przypomnień Remind.", "Native graphical front-end (C++ / Haiku API) for the Remind calendar and alarm engine."),
 				"Native graphical interface (C++ / Haiku API) for the Remind calendar and alarm engine."));
 			about->AddCopyright(2026, "Haiku OS Community");
 			about->AddExtraInfo(TR(
