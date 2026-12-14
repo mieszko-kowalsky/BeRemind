@@ -2,9 +2,10 @@
 
 REM_FILE="$HOME/.reminders"
 APP_BIN="/boot/system/apps/BeRemind/BeRemind"
+APP_SIG="application/x-vnd.BeRemind"
 MODE="$1"
 
-[ ! -f "$REM_FILE" ] && exit 0
+[ ! -e "$REM_FILE" ] && exit 0
 
 TODAY=$(date +%Y/%m/%d)
 NOW_MINS=$(( $(date +%-H) * 60 + $(date +%-M) ))
@@ -27,9 +28,9 @@ remind -s "$REM_FILE" 2>/dev/null | while IFS= read -r line; do
 
 	if [ "$SHOULD_SEND" -eq 1 ]; then
 		if [ -f "$APP_BIN" ]; then
-			notify --type information --app "BeRemind" --icon "$APP_BIN" --title "Reminder" "$MSG_TEXT"
+			notify --type information --group "BeRemind" --icon "$APP_BIN" --onClickApp "$APP_SIG" --title "Reminder" "$MSG_TEXT"
 		else
-			notify --type information --app "BeRemind" --title "Reminder" "$MSG_TEXT"
+			notify --type information --group "BeRemind" --onClickApp "$APP_SIG" --title "Reminder" "$MSG_TEXT"
 		fi
 	fi
 done
