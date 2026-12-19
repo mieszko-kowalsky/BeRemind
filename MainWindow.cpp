@@ -324,7 +324,7 @@ void MainWindow::LoadRemindersForMonth() {
 	const char* engM[] = { "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec" };
 	BString cmd;
 	if (fShowMoon) {
-		cmd.SetToFormat("remind -s+6 -l - 1 %s %d 2>/dev/null << 'EOF'\n"
+		cmd.SetToFormat("/boot/system/bin/remind -s+6 -l - 1 %s %d 2>/dev/null << 'EOF'\n"
 			"INCLUDE %s\n\n"
 			"SET md0 moondate(0, '%04d-%02d-01')\nREM [md0] MSG __MOON__0|[moontime(0, md0)]\nREM [moondate(0, md0+1)] MSG __MOON__0|[moontime(0, moondate(0, md0+1))]\n"
 			"SET md1 moondate(1, '%04d-%02d-01')\nREM [md1] MSG __MOON__1|[moontime(1, md1)]\nREM [moondate(1, md1+1)] MSG __MOON__1|[moontime(1, moondate(1, md1+1))]\n"
@@ -333,7 +333,7 @@ void MainWindow::LoadRemindersForMonth() {
 			"EOF",
 			engM[m - 1], y, GetRemindersFilePath().String(), y, m, y, m, y, m, y, m);
 	} else {
-		cmd.SetToFormat("remind -s+6 -l \"%s\" 1 %s %d 2>/dev/null", GetRemindersFilePath().String(), engM[m - 1], y);
+		cmd.SetToFormat("/boot/system/bin/remind -s+6 -l \"%s\" 1 %s %d 2>/dev/null", GetRemindersFilePath().String(), engM[m - 1], y);
 	}
 
 	FILE* pipe = popen(cmd.String(), "r");
@@ -493,7 +493,7 @@ void MainWindow::MessageReceived(BMessage* message) {
 			else SyncDateControls();
 			break;
 		}
-		case MSG_TODAY: case MSG_CTX_TODAY: fCalendarView->GoToday(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
+		case MSG_TODAY: case MSG_CTX_TODAY: fCalendarView->GoToday(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
 		case MSG_DATE_SELECTED: UpdateBottomBoxes(); break;
 		case MSG_MONTH_WRAPPED: SyncDateControls(); LoadRemindersForMonth(); UpdateBottomBoxes(); SetupNodeMonitor(); break;
 		case MSG_OPEN_SEARCH: (new SearchWindow(this, GetRemindersFilePath(), fCalendarView->Year()))->Show(); break;

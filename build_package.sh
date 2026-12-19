@@ -3,7 +3,7 @@ set -e
 
 APP_NAME="BeRemind"
 PKG_NAME="beremind"
-VERSION="1.5.1-1"
+VERSION="1.5.2-1"
 ARCH=$(uname -m)
 BUILD_DIR="pkg_build"
 OUTPUT_HPKG="${PKG_NAME}-${VERSION}-${ARCH}.hpkg"
@@ -18,11 +18,11 @@ cat << 'RDEF' > BeRemind.rdef
 resource app_signature "application/x-vnd.BeRemind";
 resource app_flags B_SINGLE_LAUNCH;
 resource app_version {
-	major = 1, middle = 5, minor = 1,
+	major = 1, middle = 5, minor = 2,
 	variety = B_APPV_FINAL,
 	internal = 0,
-	short_info = "1.5.1",
-	long_info = "BeRemind 1.5.1"
+	short_info = "1.5.2",
+	long_info = "BeRemind 1.5.2"
 };
 resource(101, "BEOS:ICON") #'VICN' import "penguin.hvif";
 RDEF
