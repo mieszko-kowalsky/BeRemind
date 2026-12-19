@@ -61,15 +61,15 @@ cat << PKGINFO > "${BUILD_DIR}/.PackageInfo"
 name			${PKG_NAME}
 version			${VERSION}
 architecture	${ARCH}
-summary			"Natywny interfejs graficzny dla programu Remind w systemie Haiku OS"
+summary			"Natywny interfejs graficzny dla programu Remind w systemie Haiku"
 description		"BeRemind to natywny klient C++/Haiku API dla programu Remind, oferujacy widok miesiaca, tygodnia i dnia, fazy ksiezyca, pelny edytor regul oraz powiadomienia systemowe."
 packager		"Haiku User <user@haiku-os.org>"
-vendor			"Haiku OS Community"
+vendor			"Haiku Community"
 licenses {
 	"MIT"
 }
 copyrights {
-	"2026 Haiku OS Community"
+	"2026 Haiku Community"
 }
 provides {
 	${PKG_NAME} = ${VERSION}

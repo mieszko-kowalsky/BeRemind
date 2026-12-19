@@ -1,10 +1,10 @@
 resource app_signature "application/x-vnd.BeRemind";
 resource app_flags B_SINGLE_LAUNCH;
 resource app_version {
-	major = 1, middle = 5, minor = 0,
+	major = 1, middle = 5, minor = 2,
 	variety = B_APPV_FINAL,
 	internal = 0,
-	short_info = "1.5.0",
-	long_info = "BeRemind 1.5.0"
+	short_info = "1.5.2",
+	long_info = "BeRemind 1.5.2"
 };
 resource(101, "BEOS:ICON") #'VICN' import "penguin.hvif";

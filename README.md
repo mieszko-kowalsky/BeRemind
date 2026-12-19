@@ -1,6 +1,6 @@
 # BeRemind
 
-**BeRemind** is a native C++ / Haiku API graphical user interface for [Remind](https://skoll.ca), designed as a modern, lightweight replacement for `TkRemind` on **Haiku OS**.
+**BeRemind** is a native C++ / Haiku API graphical user interface for [Remind](https://skoll.ca), designed as a modern, lightweight replacement for `TkRemind` on **Haiku**.
 
 ## Features
 
@@ -30,7 +30,7 @@
 ## Building from Source
 
 ### Requirements
-* Haiku OS with `haiku_devel` and `makefile_engine`
+* Haiku with `haiku_devel` and `makefile_engine`
 * `remind` (`pkgman install remind`)
 
 ### Compile & Package
